@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' file: blob:; img-src 'self' data: file:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Suara Masjid</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">
+      <img src="../../assets/icon.png" alt="" />
+      <div><b>Suara Masjid</b><small id="ver"></small></div>
+    </div>
+    <nav id="nav">
+      <button data-tab="home" class="on">Beranda</button>
+      <button data-tab="murotal">Murotal <span class="lv lv1">1</span></button>
+      <button data-tab="jadwal">Jadwal Audio <span class="lv lv2">2</span></button>
+      <button data-tab="adzan">Adzan &amp; Lokasi <span class="lv lv3">3</span></button>
+      <button data-tab="khotbah">Khotbah Jumat</button>
+      <button data-tab="publik">Layar Publik</button>
+      <button data-tab="setelan">Pengaturan</button>
+    </nav>
+    <div class="side-clock">
+      <div id="sideClock">--:--:--</div>
+      <small id="sideNext"></small>
+    </div>
+  </aside>
+
+  <main>
+    <!-- Pemutar (selalu terlihat di atas) -->
+    <section class="nowbar" id="nowbar">
+      <div class="media-wrap"><video id="v1" playsinline></video><video id="v2" playsinline></video><video id="v3" playsinline></video></div>
+      <div class="now-info">
+        <div class="now-level" id="nowLevel">Diam</div>
+        <div class="now-title" id="nowTitle">Tidak ada yang diputar</div>
+        <div class="progress"><div id="nowProg"></div></div>
+        <div class="now-time" id="nowTime"></div>
+      </div>
+      <div class="lanes" id="lanes"></div>
+      <button class="btn danger" id="stopAll" title="Hentikan semua suara">■ Stop semua</button>
+    </section>
+
+    <section class="tab on" id="tab-home"></section>
+    <section class="tab" id="tab-murotal"></section>
+    <section class="tab" id="tab-jadwal"></section>
+    <section class="tab" id="tab-adzan"></section>
+    <section class="tab" id="tab-khotbah"></section>
+    <section class="tab" id="tab-publik"></section>
+    <section class="tab" id="tab-setelan"></section>
+  </main>
+
+  <div class="modal" id="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="cities.js"></script>
+  <script src="player.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

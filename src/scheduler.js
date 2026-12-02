@@ -1,0 +1,125 @@
+// Penjadwal: tiap detik mengecek apakah ada adzan atau jadwal audio yang jatuh pada menit ini.
+// Level prioritas: 1 = murotal, 2 = jadwal, 3 = adzan (lebih tinggi menyela yang lebih rendah).
+const { timesFor, ymd, hm, pad, NAMES } = require('./prayer');
+const { PRAYERS } = require('./store');
+
+const LEVEL = { MUROTAL: 1, SCHEDULE: 2, ADZAN: 3 };
+
+/** Apakah jadwal `s` aktif pada tanggal `d` (tanpa melihat jam). */
+function scheduleMatchesDate(s, d) {
+  const date = ymd(d);
+  if (s.dateMode === 'dates') {
+    if (!(s.dates || []).includes(date)) return false;
+  } else if (s.dateMode === 'range') {
+    if (s.rangeStart && date < s.rangeStart) return false;
+    if (s.rangeEnd && date > s.rangeEnd) return false;
+  }
+  const days = s.days || [];
+  if (days.length && !days.includes(d.getDay())) return false;
+  return true;
+}
+
+/** Daftar jam (HH:MM) jadwal `s` pada tanggal `d`. */
+function scheduleTimesOn(s, d, prayerHHMM) {
+  const out = [];
+  for (const t of s.times || []) {
+    if (t.type === 'prayer') {
+      const base = prayerHHMM[t.prayer];
+      if (!base) continue;
+      const [h, m] = base.split(':').map(Number);
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m + (+t.offset || 0));
+      if (ymd(x) === ymd(d)) out.push(hm(x));
+    } else if (t.time) {
+      out.push(t.time);
+    }
+  }
+  return out;
+}
+
+class Scheduler {
+  constructor(store, fire) {
+    this.store = store;
+    this.fire = fire; // fire(level, payload)
+    this.lastMinute = '';
+    this.cache = { date: '', times: null };
+  }
+  start() {
+    this.timer = setInterval(() => this.tick(), 1000);
+    this.tick();
+  }
+  stop() { clearInterval(this.timer); }
+
+  prayerToday(now = new Date()) {
+    const key = ymd(now) + JSON.stringify(this.store.get().location);
+    if (this.cache.date !== key) {
+      this.cache = { date: key, times: timesFor(this.store.get().location, now) };
+    }
+    return this.cache.times;
+  }
+
+  tick() {
+    const now = new Date();
+    const minute = `${ymd(now)} ${hm(now)}`;
+    if (minute === this.lastMinute) return;
+    // Jangan "mengejar" menit yang terlewat (mis. PC baru bangun dari sleep) — hanya menit sekarang.
+    this.lastMinute = minute;
+    if (now.getSeconds() > 20) return; // baru dinyalakan di tengah menit: lewati agar tidak telat jauh
+    const data = this.store.get();
+    const pt = this.prayerToday(now);
+    const cur = hm(now);
+
+    // Adzan
+    for (const p of PRAYERS) {
+      if (pt.hhmm[p] !== cur) continue;
+      const cfg = data.adzan.prayers[p] || {};
+      if (!cfg.enabled) continue;
+      if (p === 'dhuhr' && now.getDay() === 5 && !data.adzan.jumatDhuhr) continue;
+      const file = cfg.file || data.adzan.defaultFile;
+      if (!file) continue;
+      const name = p === 'dhuhr' && now.getDay() === 5 ? 'Jumat' : NAMES[p];
+      this.fire(LEVEL.ADZAN, {
+        title: `Adzan ${name}`,
+        items: [{ path: file, title: `Adzan ${name}`, volume: cfg.volume ?? 100 }],
+      });
+    }
+
+    // Jadwal audio
+    for (const s of data.schedules || []) {
+      if (!s.enabled || !(s.files || []).length) continue;
+      if (!scheduleMatchesDate(s, now)) continue;
+      if (!scheduleTimesOn(s, now, pt.hhmm).includes(cur)) continue;
+      this.fire(LEVEL.SCHEDULE, {
+        title: s.name || 'Jadwal',
+        items: s.files.map((f) => ({ path: f.path, title: f.title, volume: s.volume ?? 100 })),
+      });
+    }
+  }
+
+  /** Daftar kejadian berikutnya (untuk ditampilkan di beranda). */
+  upcoming(hours = 36) {
+    const data = this.store.get();
+    const now = new Date();
+    const end = now.getTime() + hours * 3600000;
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      const pt = timesFor(data.location, d);
+      for (const p of PRAYERS) {
+        const cfg = data.adzan.prayers[p] || {};
+        if (!cfg.enabled || !(cfg.file || data.adzan.defaultFile)) continue;
+        if (p === 'dhuhr' && d.getDay() === 5 && !data.adzan.jumatDhuhr) continue;
+        out.push({ at: `${ymd(d)} ${pt.hhmm[p]}`, level: LEVEL.ADZAN, title: `Adzan ${p === 'dhuhr' && d.getDay() === 5 ? 'Jumat' : NAMES[p]}` });
+      }
+      for (const s of data.schedules || []) {
+        if (!s.enabled || !(s.files || []).length || !scheduleMatchesDate(s, d)) continue;
+        for (const t of scheduleTimesOn(s, d, pt.hhmm)) out.push({ at: `${ymd(d)} ${t}`, level: LEVEL.SCHEDULE, title: s.name || 'Jadwal' });
+      }
+    }
+    const nowKey = `${ymd(now)} ${hm(now)}`;
+    return out
+      .filter((e) => e.at >= nowKey && new Date(e.at.replace(' ', 'T')).getTime() <= end)
+      .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : b.level - a.level));
+  }
+}
+
+module.exports = { Scheduler, LEVEL, scheduleMatchesDate, scheduleTimesOn, pad };

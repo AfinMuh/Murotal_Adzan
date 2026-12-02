@@ -1,0 +1,19 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+contextBridge.exposeInMainWorld('api', {
+  getData: () => ipcRenderer.invoke('data:get'),
+  setData: (key, value) => ipcRenderer.invoke('data:set', key, value),
+  pickFiles: (opts) => ipcRenderer.invoke('files:pick', opts),
+  pickExe: () => ipcRenderer.invoke('files:pickExe'),
+  filesExist: (paths) => ipcRenderer.invoke('files:exists', paths),
+  prayerRange: (start, days, loc) => ipcRenderer.invoke('prayer:range', start, days, loc),
+  methods: () => ipcRenderer.invoke('prayer:methods'),
+  status: () => ipcRenderer.invoke('app:status'),
+  openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
+  reportPlayer: (state) => ipcRenderer.send('player:state', state),
+  pathForFile: (file) => webUtils.getPathForFile(file),
+  on: (channel, fn) => {
+    const allowed = ['player:trigger', 'player:stopAll', 'status:changed'];
+    if (allowed.includes(channel)) ipcRenderer.on(channel, (_e, ...args) => fn(...args));
+  },
+});

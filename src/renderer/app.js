@@ -1,0 +1,644 @@
+// UI pengaturan Suara Masjid.
+// `api` disediakan oleh preload.js (window.api).
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fmtDur = (s) => (isFinite(s) && s > 0 ? `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}` : '0:00');
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const PNAME = { imsak: 'Imsak', fajr: 'Subuh', sunrise: 'Terbit', dhuhr: 'Dzuhur', asr: 'Ashar', maghrib: 'Maghrib', isha: 'Isya' };
+const STRIP_KEYS = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+let D = null; // data aplikasi
+let STATUS = null;
+let METHODS = {};
+let times2 = []; // waktu sholat hari ini & besok
+let currentTab = 'home';
+let khotbahMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+const logs = [];
+
+// ---------------- util ----------------
+function getPath(o, p) { return p.split('.').reduce((a, k) => (a == null ? a : a[k]), o); }
+function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); ks.reduce((a, k) => (a[k] ??= {}), o)[last] = v; }
+async function save(key) { await api.setData(key, D[key]); }
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+function log(msg, isErr) {
+  const d = new Date();
+  logs.unshift({ t: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, msg, isErr });
+  logs.length = Math.min(logs.length, 100);
+  if (currentTab === 'home') renderLog();
+  if (isErr) toast(msg);
+}
+
+/** Ikat semua input ber-atribut data-k ke D; simpan otomatis saat berubah. */
+function bindInputs(root, after) {
+  $$('[data-k]', root).forEach((el) => {
+    const v = getPath(D, el.dataset.k);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+    el.addEventListener('change', async () => {
+      const val = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? Number(el.value) : el.value;
+      setPath(D, el.dataset.k, val);
+      await save(el.dataset.k.split('.')[0]);
+      after && after(el.dataset.k, val);
+    });
+  });
+}
+
+function fileChips(files, removeAttr) {
+  if (!files.length) return '<span class="hint">Belum ada file.</span>';
+  return files.map((f, i) => `<span class="chip" title="${esc(f.path)}">${esc(f.title || baseName(f.path))}<button ${removeAttr}="${i}" title="Hapus dari daftar">✕</button></span>`).join('');
+}
+
+// ---------------- pemutar ----------------
+const player = new Player({ 1: $('#v1'), 2: $('#v2'), 3: $('#v3') }, {
+  getFadeMs: () => (D ? +D.settings.fadeMs || 0 : 800),
+  onChange: renderNowbar,
+  onLog: log,
+});
+
+let lastReported = '';
+function renderNowbar(s) {
+  const top = s.channels[s.top];
+  $('#nowLevel').textContent = s.top ? `Level ${s.top} · ${LEVEL_NAME[s.top]}` : 'Diam';
+  $('#nowTitle').textContent = top ? `${top.title}${top.item && top.item !== top.title ? ' — ' + top.item : ''}${top.count > 1 ? ` (${top.idx + 1}/${top.count})` : ''}` : 'Tidak ada yang diputar';
+  $('#nowProg').style.width = top && top.duration ? `${(top.current / top.duration) * 100}%` : '0';
+  $('#nowTime').textContent = top ? `${fmtDur(top.current)} / ${fmtDur(top.duration)}` : '';
+  $('#lanes').innerHTML = [1, 2, 3].map((l) => {
+    const c = s.channels[l];
+    const st = c.active ? (c.held ? 'dijeda' : l === s.top ? 'diputar' : 'menunggu') : '–';
+    return `<span class="lane l${l} ${c.active ? 'active' : ''} ${l === s.top ? 'top' : ''}">${LEVEL_NAME[l]}: ${st}</span>`;
+  }).join('');
+  [1, 2, 3].forEach((l) => $(`#v${l}`).classList.toggle('show', l === s.top && s.channels[l].hasVideo));
+  if (s.title !== lastReported) { lastReported = s.title; api.reportPlayer({ title: s.title }); }
+  if (currentTab === 'murotal') markPlaying();
+}
+$('#nowProg').parentElement.addEventListener('click', (e) => {
+  const s = player.state(); const c = s.channels[s.top];
+  if (!c || !c.duration) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  player.seek(s.top, ((e.clientX - r.left) / r.width) * c.duration);
+});
+$('#stopAll').onclick = () => player.stopAll();
+
+api.on('player:trigger', (level, payload) => player.trigger(level, payload));
+api.on('player:stopAll', () => player.stopAll());
+api.on('status:changed', async () => { STATUS = await api.status(); if (['home', 'publik', 'setelan'].includes(currentTab)) render(); });
+
+function murotalOpts() {
+  const m = D.murotal;
+  return { loop: m.loop, shuffle: m.shuffle, volume: m.volume, resumeAfterInterrupt: m.resumeAfterInterrupt };
+}
+function playMurotal(i = 0) {
+  if (!D.murotal.playlist.length) return toast('Playlist murotal masih kosong.');
+  player.startMurotal(D.murotal.playlist, murotalOpts(), i);
+}
+
+// ---------------- jam & waktu sholat ----------------
+async function refreshTimes() {
+  times2 = await api.prayerRange(ymd(new Date()), 2);
+}
+function nextPrayer() {
+  const now = new Date();
+  for (const day of times2) {
+    for (const k of PRAYER_KEYS) {
+      const [h, m] = day[k].split(':').map(Number);
+      const [y, mo, d] = day.date.split('-').map(Number);
+      const t = new Date(y, mo - 1, d, h, m);
+      if (t > now) return { key: k, time: day[k], at: t };
+    }
+  }
+  return null;
+}
+let lastDay = ymd(new Date());
+setInterval(async () => {
+  const now = new Date();
+  $('#sideClock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  if (ymd(now) !== lastDay) { lastDay = ymd(now); await refreshTimes(); if (currentTab === 'home') render(); }
+  const n = nextPrayer();
+  if (n) {
+    const diff = Math.max(0, Math.floor((n.at - now) / 1000));
+    const name = n.key === 'dhuhr' && n.at.getDay() === 5 ? 'Jumat' : PNAME[n.key];
+    $('#sideNext').textContent = `${name} ${n.time} · −${Math.floor(diff / 3600)}:${pad(Math.floor((diff % 3600) / 60))}:${pad(diff % 60)}`;
+  }
+  if (currentTab === 'home' && now.getSeconds() === 0) renderUpcoming();
+}, 1000);
+
+// ---------------- navigasi ----------------
+$('#nav').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  currentTab = b.dataset.tab;
+  $$('#nav button').forEach((x) => x.classList.toggle('on', x === b));
+  $$('.tab').forEach((x) => x.classList.toggle('on', x.id === 'tab-' + currentTab));
+  render();
+});
+function render() {
+  ({ home: renderHome, murotal: renderMurotal, jadwal: renderJadwal, adzan: renderAdzan, khotbah: renderKhotbah, publik: renderPublik, setelan: renderSetelan })[currentTab]();
+}
+
+// ---------------- BERANDA ----------------
+function prayerStrip(day, highlightNext = true) {
+  const n = highlightNext ? nextPrayer() : null;
+  const isFri = new Date(day.date + 'T12:00').getDay() === 5;
+  return `<div class="prayer-strip">${STRIP_KEYS.map((k) => `<div class="${n && n.key === k && ymd(n.at) === day.date ? 'next' : ''}"><small>${k === 'dhuhr' && isFri ? 'Jumat' : PNAME[k]}</small><b>${day[k]}</b></div>`).join('')}</div>`;
+}
+function publicUrls() {
+  if (!STATUS) return '';
+  const urls = [`http://localhost:${STATUS.port}`, ...STATUS.lan];
+  if (STATUS.tunnel && STATUS.tunnel.url) urls.push(STATUS.tunnel.url);
+  return urls.map((u) => `<div class="row"><span class="url">${esc(u)}</span><button class="btn small" data-open="${esc(u)}">Buka</button></div>`).join('')
+    + (STATUS.serverError ? `<p class="err">${esc(STATUS.serverError)}</p>` : '');
+}
+function renderHome() {
+  const el = $('#tab-home');
+  const today = times2[0];
+  const m = D.murotal;
+  el.innerHTML = `
+    <h2>${esc(D.mosque.name)}</h2>
+    <p class="hint">${esc(D.location.city)} · ${METHODS[D.location.method] || ''}</p>
+    <div class="card" style="margin-bottom:16px">${today ? prayerStrip(today) : ''}</div>
+    <div class="grid">
+      <div class="card">
+        <h3>Murotal (level 1)</h3>
+        <p class="hint">${m.playlist.length} file di playlist · ${m.loop ? 'berulang' : 'sekali jalan'}${m.shuffle ? ' · acak' : ''}</p>
+        <div class="row">
+          <button class="btn primary" id="hPlay">▶ Putar murotal</button>
+          <button class="btn" id="hPause">⏯ Jeda/Lanjut</button>
+          <button class="btn" id="hNext">⏭</button>
+          <button class="btn danger" id="hStop">■ Stop</button>
+        </div>
+        <div class="row"><label>Volume murotal</label><input type="range" min="0" max="100" data-k="murotal.volume" /></div>
+      </div>
+      <div class="card">
+        <h3>Akan datang (36 jam)</h3>
+        <div id="upcoming" class="list"></div>
+      </div>
+      <div class="card">
+        <h3>Alamat layar publik</h3>
+        <p class="hint">Buka di TV/HP yang tersambung ke jaringan (Wi-Fi/LAN) yang sama.</p>
+        ${publicUrls()}
+      </div>
+      <div class="card">
+        <h3>Catatan kejadian</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </div>`;
+  bindInputs(el, () => player.updateMurotalOpts(murotalOpts()));
+  $('#hPlay').onclick = () => playMurotal();
+  $('#hPause').onclick = () => player.togglePause(1);
+  $('#hNext').onclick = () => player.next(1);
+  $('#hStop').onclick = () => player.stop(1);
+  renderUpcoming();
+  renderLog();
+}
+async function renderUpcoming() {
+  STATUS = await api.status();
+  const box = $('#upcoming');
+  if (!box) return;
+  const now = new Date();
+  const today = ymd(now);
+  const besok = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const dayLabel = (d) => (d === today ? '' : d === besok ? 'Besok ' : DAYS[new Date(d + 'T12:00').getDay()] + ' ');
+  box.innerHTML = STATUS.upcoming.length ? STATUS.upcoming.map((e) => `
+    <div class="item"><span class="lv lv${e.level}">${e.level}</span>
+      <div class="t">${esc(e.title)}</div>
+      <b class="num">${dayLabel(e.at.slice(0, 10))}${e.at.slice(11)}</b></div>`).join('')
+    : '<p class="hint">Belum ada. Pasang file adzan di menu Adzan &amp; Lokasi.</p>';
+}
+function renderLog() {
+  const box = $('#log');
+  if (box) box.innerHTML = logs.length ? logs.map((l) => `<div class="${l.isErr ? 'e' : ''}">${l.t} — ${esc(l.msg)}</div>`).join('') : '<p class="hint">Belum ada kejadian.</p>';
+}
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-open]');
+  if (o) api.openExternal(o.dataset.open);
+});
+
+// ---------------- MUROTAL ----------------
+async function addMurotalPaths(paths) {
+  const ok = paths.filter((p) => /\.(mp3|wav|mp4|m4a|ogg|webm)$/i.test(p));
+  if (!ok.length) return toast('Hanya file .mp3, .wav, .mp4 (juga .m4a/.ogg/.webm).');
+  D.murotal.playlist.push(...ok.map((p) => ({ path: p, title: baseName(p) })));
+  await save('murotal');
+  renderMurotal();
+  toast(`${ok.length} file ditambahkan.`);
+}
+async function renderMurotal() {
+  const el = $('#tab-murotal');
+  const pl = D.murotal.playlist;
+  const exists = pl.length ? await api.filesExist(pl.map((x) => x.path)) : [];
+  el.innerHTML = `
+    <h2>Murotal <span class="lv lv1">Level 1</span></h2>
+    <p class="hint">Prioritas paling rendah. Otomatis dijeda saat ada jadwal atau adzan, lalu dilanjutkan dari posisi terakhir.</p>
+    <div class="grid" style="grid-template-columns: 2fr 1fr">
+      <div class="card">
+        <div class="drop" id="drop">Seret file .mp3 / .wav / .mp4 ke sini, atau <button class="btn small" id="addFiles">Pilih file…</button></div>
+        <div class="list" id="plist">${pl.map((f, i) => `
+          <div class="item ${exists[i] ? '' : 'missing'}" data-i="${i}">
+            <button class="btn small" data-act="play" title="Putar dari sini">▶</button>
+            <div class="t">${i + 1}. ${esc(f.title)}<small>${exists[i] ? esc(f.path) : 'File tidak ditemukan: ' + esc(f.path)}</small></div>
+            <button class="btn small" data-act="up" title="Naik">▲</button>
+            <button class="btn small" data-act="down" title="Turun">▼</button>
+            <button class="btn small danger" data-act="del" title="Hapus dari playlist (file asli tidak dihapus)">✕</button>
+          </div>`).join('') || '<p class="hint">Playlist kosong.</p>'}</div>
+      </div>
+      <div class="card">
+        <h3>Kontrol</h3>
+        <div class="row">
+          <button class="btn primary" id="mPlay">▶ Putar</button>
+          <button class="btn" id="mPause">⏯</button>
+          <button class="btn" id="mPrev">⏮</button>
+          <button class="btn" id="mNext">⏭</button>
+          <button class="btn danger" id="mStop">■</button>
+        </div>
+        <h3 style="margin-top:16px">Opsi</h3>
+        <div class="row"><label>Volume</label><input type="range" min="0" max="100" data-k="murotal.volume" /></div>
+        <div class="row"><input type="checkbox" id="o1" data-k="murotal.loop" /><label for="o1">Ulangi playlist terus</label></div>
+        <div class="row"><input type="checkbox" id="o2" data-k="murotal.shuffle" /><label for="o2">Acak urutan</label></div>
+        <div class="row"><input type="checkbox" id="o3" data-k="murotal.resumeAfterInterrupt" /><label for="o3">Lanjutkan setelah disela jadwal/adzan</label></div>
+        <div class="row"><input type="checkbox" id="o4" data-k="murotal.autoStart" /><label for="o4">Putar otomatis saat aplikasi dibuka</label></div>
+      </div>
+    </div>`;
+  bindInputs(el, () => player.updateMurotalOpts(murotalOpts()));
+  $('#addFiles').onclick = async () => addMurotalPaths(await api.pickFiles({ multi: true }));
+  const drop = $('#drop');
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); addMurotalPaths([...e.dataTransfer.files].map((f) => api.pathForFile(f))); };
+  $('#plist').onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = +b.closest('[data-i]').dataset.i;
+    const act = b.dataset.act;
+    if (act === 'play') return playMurotal(i);
+    if (act === 'up' && i > 0) [pl[i - 1], pl[i]] = [pl[i], pl[i - 1]];
+    if (act === 'down' && i < pl.length - 1) [pl[i + 1], pl[i]] = [pl[i], pl[i + 1]];
+    if (act === 'del') pl.splice(i, 1);
+    await save('murotal');
+    renderMurotal();
+  };
+  $('#mPlay').onclick = () => playMurotal();
+  $('#mPause').onclick = () => player.togglePause(1);
+  $('#mPrev').onclick = () => player.prev(1);
+  $('#mNext').onclick = () => player.next(1);
+  $('#mStop').onclick = () => player.stop(1);
+  markPlaying();
+}
+function markPlaying() {
+  const c = player.ch[1];
+  const cur = c.active && c.item ? c.item.path : null;
+  $$('#plist .item').forEach((it) => {
+    const f = D.murotal.playlist[+it.dataset.i];
+    it.classList.toggle('playing', !!cur && f && f.path === cur);
+  });
+}
+
+// ---------------- JADWAL ----------------
+function describeSchedule(s) {
+  const t = (s.times || []).map((x) => x.type === 'prayer'
+    ? `${x.offset ? (Math.abs(x.offset) + ' mnt ' + (x.offset < 0 ? 'sebelum' : 'setelah')) : 'tepat'} ${PNAME[x.prayer]}`
+    : x.time).join(', ') || '(belum ada jam)';
+  let d = 'setiap hari';
+  if (s.dateMode === 'dates') d = 'tanggal ' + ((s.dates || []).join(', ') || '–');
+  if (s.dateMode === 'range') d = `${s.rangeStart || '…'} s/d ${s.rangeEnd || '…'}`;
+  const days = (s.days || []).length ? ' · hari ' + s.days.slice().sort().map((x) => DAYS[x]).join(', ') : '';
+  return `Jam ${t} · ${d}${days}`;
+}
+function renderJadwal() {
+  const el = $('#tab-jadwal');
+  const list = D.schedules;
+  el.innerHTML = `
+    <h2>Jadwal Audio <span class="lv lv2">Level 2</span></h2>
+    <p class="hint">Memutar file pilihan pada jam tertentu — bisa setiap hari, tanggal tertentu, rentang tanggal, dan/atau hari tertentu (mis. Senin &amp; Jumat jam 05:00), atau relatif terhadap waktu sholat (mis. tarhim 15 menit sebelum Subuh). Menyela murotal, tapi kalah oleh adzan.</p>
+    <div class="row"><button class="btn primary" id="addSched">＋ Tambah jadwal</button></div>
+    <div class="list">${list.map((s, i) => `
+      <div class="card sched" data-i="${i}">
+        <input type="checkbox" data-act="toggle" ${s.enabled ? 'checked' : ''} title="Aktif/nonaktif" />
+        <div class="meta"><b>${esc(s.name || 'Tanpa nama')}</b> <span class="badge ${s.enabled ? 'on' : ''}">${s.enabled ? 'aktif' : 'nonaktif'}</span>
+          <div>${esc(describeSchedule(s))}</div>
+          <div>${(s.files || []).length} file · volume ${s.volume ?? 100}%</div></div>
+        <button class="btn small" data-act="test">▶ Coba</button>
+        <button class="btn small" data-act="edit">Ubah</button>
+        <button class="btn small" data-act="dup">Duplikat</button>
+        <button class="btn small danger" data-act="del">Hapus</button>
+      </div>`).join('') || '<p class="hint">Belum ada jadwal.</p>'}</div>`;
+  $('#addSched').onclick = () => editSchedule(null);
+  el.querySelector('.list').onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = +b.closest('[data-i]').dataset.i;
+    const s = list[i];
+    switch (b.dataset.act) {
+      case 'toggle': s.enabled = b.checked; await save('schedules'); renderJadwal(); break;
+      case 'test': player.trigger(2, { title: s.name, items: s.files.map((f) => ({ ...f, volume: s.volume })) }); break;
+      case 'edit': editSchedule(i); break;
+      case 'dup': list.splice(i + 1, 0, { ...structuredClone(s), id: uid(), name: s.name + ' (salinan)' }); await save('schedules'); renderJadwal(); break;
+      case 'del':
+        if (confirm(`Hapus jadwal "${s.name}"? (File audionya tidak ikut terhapus.)`)) { list.splice(i, 1); await save('schedules'); renderJadwal(); }
+        break;
+    }
+  };
+}
+
+function editSchedule(index) {
+  const S = index == null
+    ? { id: uid(), name: '', enabled: true, files: [], volume: 100, times: [{ type: 'fixed', time: '05:00' }], dateMode: 'every', dates: [], rangeStart: ymd(new Date()), rangeEnd: '', days: [] }
+    : structuredClone(D.schedules[index]);
+  const box = $('#modalBox');
+  const draw = () => {
+    box.innerHTML = `
+      <h2>${index == null ? 'Jadwal baru' : 'Ubah jadwal'}</h2>
+      <div class="field"><span>Nama jadwal</span><input type="text" id="sName" value="${esc(S.name)}" placeholder="mis. Tarhim Subuh, Kajian Senin-Jumat" /></div>
+      <div class="field"><span>File yang diputar (berurutan)</span><div>${fileChips(S.files, 'data-rmf')}</div>
+        <div><button class="btn small" id="sAdd">＋ Tambah file…</button></div></div>
+      <div class="row"><label>Volume</label><input type="range" min="0" max="100" id="sVol" value="${S.volume}" /> <span id="sVolV">${S.volume}%</span></div>
+      <h3>Jam putar</h3>
+      <div id="sTimes">${S.times.map((t, i) => `
+        <div class="row" data-ti="${i}">
+          <select data-tf="type"><option value="fixed" ${t.type !== 'prayer' ? 'selected' : ''}>Jam tetap</option><option value="prayer" ${t.type === 'prayer' ? 'selected' : ''}>Relatif waktu sholat</option></select>
+          ${t.type === 'prayer'
+            ? `<input type="number" data-tf="offset" value="${t.offset || 0}" style="width:80px" /> menit (negatif = sebelum)
+               <select data-tf="prayer">${['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map((p) => `<option value="${p}" ${t.prayer === p ? 'selected' : ''}>${PNAME[p]}</option>`).join('')}</select>`
+            : `<input type="time" data-tf="time" value="${esc(t.time || '')}" />`}
+          <button class="btn small danger" data-rmt="${i}">✕</button>
+        </div>`).join('')}</div>
+      <button class="btn small" id="sAddT">＋ Tambah jam</button>
+      <h3 style="margin-top:16px">Tanggal</h3>
+      <div class="row">
+        <label><input type="radio" name="dm" value="every" ${S.dateMode === 'every' ? 'checked' : ''} /> Setiap hari</label>
+        <label><input type="radio" name="dm" value="dates" ${S.dateMode === 'dates' ? 'checked' : ''} /> Tanggal tertentu</label>
+        <label><input type="radio" name="dm" value="range" ${S.dateMode === 'range' ? 'checked' : ''} /> Rentang tanggal</label>
+      </div>
+      ${S.dateMode === 'dates' ? `<div class="row"><input type="date" id="sDate" /><button class="btn small" id="sAddD">＋ Tambah tanggal</button></div>
+        <div>${S.dates.map((d, i) => `<span class="chip">${d}<button data-rmd="${i}">✕</button></span>`).join('') || '<span class="hint">Belum ada tanggal.</span>'}</div>` : ''}
+      ${S.dateMode === 'range' ? `<div class="row"><label>Dari</label><input type="date" id="sR1" value="${esc(S.rangeStart)}" /><label style="min-width:0">s/d</label><input type="date" id="sR2" value="${esc(S.rangeEnd)}" /> <span class="hint">kosongkan "s/d" untuk tanpa batas</span></div>` : ''}
+      <h3 style="margin-top:16px">Hari (opsional)</h3>
+      <p class="hint">Kosongkan semua = berlaku semua hari.</p>
+      <div class="days">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<label><input type="checkbox" data-day="${d}" ${S.days.includes(d) ? 'checked' : ''} /> ${DAYS[d]}</label>`).join('')}</div>
+      <div class="row" style="margin-top:14px"><input type="checkbox" id="sEn" ${S.enabled ? 'checked' : ''} /><label for="sEn">Aktif</label></div>
+      <p class="hint" id="sSum">${esc(describeSchedule(S))}</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn" id="sCancel">Batal</button><button class="btn primary" id="sSave">Simpan</button></div>`;
+
+    $('#sName').oninput = (e) => (S.name = e.target.value);
+    $('#sVol').oninput = (e) => { S.volume = +e.target.value; $('#sVolV').textContent = S.volume + '%'; };
+    $('#sAdd').onclick = async () => { const ps = await api.pickFiles({ multi: true }); S.files.push(...ps.map((p) => ({ path: p, title: baseName(p) }))); draw(); };
+    $$('[data-rmf]', box).forEach((b) => (b.onclick = () => { S.files.splice(+b.dataset.rmf, 1); draw(); }));
+    $('#sAddT').onclick = () => { S.times.push({ type: 'fixed', time: '' }); draw(); };
+    $$('[data-rmt]', box).forEach((b) => (b.onclick = () => { S.times.splice(+b.dataset.rmt, 1); draw(); }));
+    $$('[data-tf]', box).forEach((inp) => (inp.onchange = () => {
+      const t = S.times[+inp.closest('[data-ti]').dataset.ti];
+      const f = inp.dataset.tf;
+      if (f === 'type') { t.type = inp.value; if (t.type === 'prayer') { t.prayer ??= 'fajr'; t.offset ??= 0; } return draw(); }
+      t[f] = f === 'offset' ? +inp.value : inp.value;
+      $('#sSum').textContent = describeSchedule(S);
+    }));
+    $$('input[name=dm]', box).forEach((r) => (r.onchange = () => { S.dateMode = r.value; draw(); }));
+    if ($('#sAddD')) $('#sAddD').onclick = () => { const v = $('#sDate').value; if (v && !S.dates.includes(v)) { S.dates.push(v); S.dates.sort(); } draw(); };
+    $$('[data-rmd]', box).forEach((b) => (b.onclick = () => { S.dates.splice(+b.dataset.rmd, 1); draw(); }));
+    if ($('#sR1')) { $('#sR1').onchange = (e) => (S.rangeStart = e.target.value); $('#sR2').onchange = (e) => (S.rangeEnd = e.target.value); }
+    $$('[data-day]', box).forEach((c) => (c.onchange = () => {
+      const d = +c.dataset.day;
+      S.days = c.checked ? [...new Set([...S.days, d])] : S.days.filter((x) => x !== d);
+      $('#sSum').textContent = describeSchedule(S);
+    }));
+    $('#sEn').onchange = (e) => (S.enabled = e.target.checked);
+    $('#sCancel').onclick = closeModal;
+    $('#sSave').onclick = async () => {
+      S.times = S.times.filter((t) => (t.type === 'prayer' ? t.prayer : t.time));
+      if (!S.name.trim()) return toast('Isi nama jadwal.');
+      if (!S.files.length) return toast('Tambahkan minimal satu file.');
+      if (!S.times.length) return toast('Tambahkan minimal satu jam putar.');
+      if (S.dateMode === 'dates' && !S.dates.length) return toast('Tambahkan minimal satu tanggal.');
+      if (S.dateMode === 'range' && S.rangeEnd && S.rangeStart && S.rangeEnd < S.rangeStart) return toast('Tanggal akhir sebelum tanggal mulai.');
+      if (index == null) D.schedules.push(S); else D.schedules[index] = S;
+      await save('schedules');
+      closeModal();
+      renderJadwal();
+      toast('Jadwal disimpan.');
+    };
+  };
+  draw();
+  $('#modal').hidden = false;
+}
+function closeModal() { $('#modal').hidden = true; $('#modalBox').innerHTML = ''; }
+$('#modal').addEventListener('mousedown', (e) => { if (e.target.id === 'modal') closeModal(); });
+
+// ---------------- ADZAN ----------------
+async function renderAdzan() {
+  const el = $('#tab-adzan');
+  const A = D.adzan;
+  const L = D.location;
+  const cityIdx = CITIES.findIndex((c) => c[0] === L.city && Math.abs(c[1] - L.lat) < 0.01 && Math.abs(c[2] - L.lon) < 0.01);
+  const week = await api.prayerRange(ymd(new Date()), 7);
+  const fname = (p) => (p ? baseName(p) : '');
+  el.innerHTML = `
+    <h2>Adzan &amp; Lokasi <span class="lv lv3">Level 3</span></h2>
+    <p class="hint">Prioritas tertinggi: adzan menyela murotal dan jadwal, lalu keduanya dilanjutkan setelah adzan selesai.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Lokasi masjid</h3>
+        <div class="field"><span>Pilih kota</span><select id="city"><option value="-1">— isi manual —</option>${CITIES.map((c, i) => `<option value="${i}" ${i === cityIdx ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></div>
+        <div class="field"><span>Nama lokasi (tampil di layar)</span><input type="text" data-k="location.city" /></div>
+        <div class="row"><label>Lintang (latitude)</label><input type="number" step="0.0001" data-k="location.lat" style="width:140px" /></div>
+        <div class="row"><label>Bujur (longitude)</label><input type="number" step="0.0001" data-k="location.lon" style="width:140px" /></div>
+        <p class="hint">Koordinat tepat bisa diambil dari Google Maps (klik kanan pada lokasi masjid). Zona waktu mengikuti jam komputer.</p>
+        <div class="field"><span>Metode perhitungan</span><select data-k="location.method">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></div>
+        <div class="row"><label>Mazhab Ashar</label><select data-k="location.madhab"><option value="shafi">Syafi'i (bayangan 1×)</option><option value="hanafi">Hanafi (bayangan 2×)</option></select></div>
+        <div class="row"><label>Imsak</label><input type="number" data-k="location.imsakMinutes" style="width:70px" /> menit sebelum Subuh</div>
+        <div class="row"><label>Koreksi Hijriah</label><input type="number" data-k="location.hijriOffset" style="width:70px" /> hari</div>
+      </div>
+      <div class="card">
+        <h3>Koreksi waktu (ihtiyath, menit)</h3>
+        <p class="hint">Bawaan Kemenag: +2 menit (Terbit −2). Sesuaikan dengan jadwal resmi daerah Anda.</p>
+        ${['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k) => `<div class="row"><label>${PNAME[k]}</label><input type="number" data-k="location.adjustments.${k}" style="width:80px" /></div>`).join('')}
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>File adzan</h3>
+      <div class="row"><label>Adzan bawaan</label><span class="url" style="flex:1">${esc(fname(A.defaultFile)) || '<span class="err">belum dipilih</span>'}</span>
+        <button class="btn small" data-pick="default">Pilih…</button>${A.defaultFile ? '<button class="btn small" data-test="default">▶ Coba</button>' : ''}</div>
+      <p class="hint">Dipakai untuk waktu yang tidak punya file sendiri. Umumnya Subuh memakai adzan khusus (ada "ash-shalatu khairum minan naum").</p>
+      <table><tr><th>Aktif</th><th>Waktu</th><th>File khusus</th><th>Volume</th><th></th></tr>
+      ${PRAYER_KEYS.map((k) => {
+        const c = A.prayers[k];
+        return `<tr><td><input type="checkbox" data-k="adzan.prayers.${k}.enabled" /></td><td>${PNAME[k]}</td>
+          <td>${c.file ? esc(fname(c.file)) : '<span class="hint">(pakai adzan bawaan)</span>'}</td>
+          <td><input type="range" min="0" max="100" data-k="adzan.prayers.${k}.volume" /></td>
+          <td><button class="btn small" data-pick="${k}">Pilih…</button>${c.file ? `<button class="btn small" data-clear="${k}">✕</button>` : ''}<button class="btn small" data-test="${k}">▶</button></td></tr>`;
+      }).join('')}</table>
+      <div class="row" style="margin-top:10px"><input type="checkbox" id="jd" data-k="adzan.jumatDhuhr" /><label for="jd">Tetap putar adzan Dzuhur pada hari Jumat</label></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>Jadwal 7 hari ke depan</h3>
+      <table><tr><th>Tanggal</th>${STRIP_KEYS.map((k) => `<th class="num">${PNAME[k]}</th>`).join('')}</tr>
+      ${week.map((d, i) => `<tr class="${i === 0 ? 'today' : ''}"><td>${DAYS[new Date(d.date + 'T12:00').getDay()]}, ${d.date}</td>${STRIP_KEYS.map((k) => `<td class="num">${d[k]}</td>`).join('')}</tr>`).join('')}</table>
+    </div>`;
+  bindInputs(el, async (k) => {
+    if (k.startsWith('location')) { await refreshTimes(); renderAdzan(); }
+  });
+  $('#city').onchange = async (e) => {
+    const c = CITIES[+e.target.value];
+    if (!c) return;
+    Object.assign(D.location, { city: c[0], lat: c[1], lon: c[2] });
+    await save('location');
+    await refreshTimes();
+    renderAdzan();
+  };
+  $$('[data-pick]', el).forEach((b) => (b.onclick = async () => {
+    const [p] = await api.pickFiles({ title: 'Pilih file adzan' });
+    if (!p) return;
+    if (b.dataset.pick === 'default') A.defaultFile = p; else A.prayers[b.dataset.pick].file = p;
+    await save('adzan'); renderAdzan();
+  }));
+  $$('[data-clear]', el).forEach((b) => (b.onclick = async () => { A.prayers[b.dataset.clear].file = ''; await save('adzan'); renderAdzan(); }));
+  $$('[data-test]', el).forEach((b) => (b.onclick = () => {
+    const k = b.dataset.test;
+    const file = k === 'default' ? A.defaultFile : (A.prayers[k].file || A.defaultFile);
+    if (!file) return toast('Pilih file adzan dulu.');
+    player.trigger(3, { title: `Coba adzan ${PNAME[k] || ''}`.trim(), items: [{ path: file, title: baseName(file), volume: k === 'default' ? 100 : A.prayers[k].volume }] });
+  }));
+}
+
+// ---------------- KHOTBAH JUMAT ----------------
+function fridays(month) {
+  const out = []; const d = new Date(month);
+  while (d.getMonth() === month.getMonth()) { if (d.getDay() === 5) out.push(ymd(d)); d.setDate(d.getDate() + 1); }
+  return out;
+}
+function renderKhotbah() {
+  const el = $('#tab-khotbah');
+  const list = fridays(khotbahMonth);
+  const today = ymd(new Date());
+  const filledMonths = new Set(Object.keys(D.khotbah).filter((k) => k >= today.slice(0, 7)).map((k) => k.slice(0, 7)));
+  el.innerHTML = `
+    <h2>Jadwal Khotbah Jumat</h2>
+    <p class="hint">Isi per bulan, bisa untuk bulan-bulan ke depan. Pada hari Jumat, layar publik otomatis berganti ke tampilan khusus Jumat. Tersimpan otomatis.</p>
+    <div class="row">
+      <button class="btn" id="kPrev">◀</button>
+      <b style="min-width:160px;text-align:center;font-size:16px">${BULAN[khotbahMonth.getMonth()]} ${khotbahMonth.getFullYear()}</b>
+      <button class="btn" id="kNext">▶</button>
+      <button class="btn small" id="kNow">Bulan ini</button>
+      <span class="hint" style="margin:0 0 0 10px">Bulan yang sudah terisi: ${[...filledMonths].sort().map((m) => { const [y, mo] = m.split('-'); return `${BULAN[+mo - 1].slice(0, 3)} ${y}`; }).join(', ') || '–'}</span>
+    </div>
+    <div class="card">
+      <div class="khotbah-row head"><span>Tanggal</span><span>Khatib</span><span>Imam</span><span>Muadzin</span><span>Tema khotbah</span></div>
+      ${list.map((d) => {
+        const k = D.khotbah[d] || {};
+        const [y, m, dd] = d.split('-');
+        return `<div class="khotbah-row" data-d="${d}">
+          <div class="tgl"><b>${+dd} ${BULAN[+m - 1]}</b><small>${d < today ? 'sudah lewat' : d === today ? 'HARI INI' : ''}</small></div>
+          <input type="text" data-f="khatib" value="${esc(k.khatib)}" placeholder="Nama khatib" />
+          <input type="text" data-f="imam" value="${esc(k.imam)}" placeholder="Nama imam" />
+          <input type="text" data-f="muadzin" value="${esc(k.muadzin)}" placeholder="Nama muadzin" />
+          <input type="text" data-f="tema" value="${esc(k.tema)}" placeholder="Tema / judul khotbah" />
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="kCopy">Salin susunan imam &amp; muadzin dari bulan sebelumnya</button></div>`;
+  $('#kPrev').onclick = () => { khotbahMonth = new Date(khotbahMonth.getFullYear(), khotbahMonth.getMonth() - 1, 1); renderKhotbah(); };
+  $('#kNext').onclick = () => { khotbahMonth = new Date(khotbahMonth.getFullYear(), khotbahMonth.getMonth() + 1, 1); renderKhotbah(); };
+  $('#kNow').onclick = () => { khotbahMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1); renderKhotbah(); };
+  $$('[data-f]', el).forEach((inp) => (inp.onchange = async () => {
+    const d = inp.closest('[data-d]').dataset.d;
+    const k = { ...(D.khotbah[d] || {}), [inp.dataset.f]: inp.value.trim() };
+    if (Object.values(k).some((v) => v)) D.khotbah[d] = k; else delete D.khotbah[d];
+    await save('khotbah');
+    toast('Tersimpan.');
+  }));
+  $('#kCopy').onclick = async () => {
+    const prev = fridays(new Date(khotbahMonth.getFullYear(), khotbahMonth.getMonth() - 1, 1));
+    list.forEach((d, i) => {
+      const src = D.khotbah[prev[i]] || {};
+      const k = { ...(D.khotbah[d] || {}) };
+      if (!k.imam && src.imam) k.imam = src.imam;
+      if (!k.muadzin && src.muadzin) k.muadzin = src.muadzin;
+      if (Object.values(k).some((v) => v)) D.khotbah[d] = k;
+    });
+    await save('khotbah');
+    renderKhotbah();
+  };
+}
+
+// ---------------- LAYAR PUBLIK ----------------
+async function renderPublik() {
+  STATUS = await api.status();
+  const el = $('#tab-publik');
+  const T = STATUS.tunnel;
+  el.innerHTML = `
+    <h2>Layar Publik</h2>
+    <p class="hint">Halaman jadwal sholat yang bisa dibuka di TV, HP, atau komputer lain. Hanya-baca — pengaturan tidak bisa diubah dari halaman itu.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Identitas masjid</h3>
+        <div class="field"><span>Nama masjid</span><input type="text" data-k="mosque.name" /></div>
+        <div class="field"><span>Alamat</span><input type="text" data-k="mosque.address" /></div>
+        <div class="field"><span>Teks berjalan (pengumuman)</span><textarea rows="3" data-k="mosque.runningText"></textarea></div>
+        <div class="field"><span>Tema warna</span><select data-k="mosque.theme"><option value="hijau">Hijau zamrud</option><option value="biru">Biru malam</option><option value="coklat">Coklat kayu</option><option value="terang">Terang</option></select></div>
+      </div>
+      <div class="card">
+        <h3>Alamat di jaringan lokal</h3>
+        ${publicUrls()}
+        <div class="row"><button class="btn" data-open="http://localhost:${STATUS.port}/?mode=jumat">Pratinjau tampilan Jumat</button></div>
+      </div>
+      <div class="card">
+        <h3>URL publik internet (opsional)</h3>
+        <p class="hint">Memakai Cloudflare Quick Tunnel (gratis, tanpa akun). Perlu program <b>cloudflared</b>. Alamat berubah setiap kali tunnel dinyalakan ulang.</p>
+        <div class="row"><input type="checkbox" id="tun" data-k="settings.tunnelEnabled" /><label for="tun">Aktifkan URL publik</label></div>
+        <div class="row"><span class="url" style="flex:1">${esc(D.settings.cloudflaredPath || 'cloudflared (dari PATH)')}</span><button class="btn small" id="pickCf">Pilih program…</button></div>
+        <div class="row">Status: <b class="${T.status === 'aktif' ? 'ok' : T.status === 'gagal' ? 'err' : ''}">${esc(T.status)}</b></div>
+        ${T.url ? `<div class="row"><span class="url">${esc(T.url)}</span><button class="btn small" data-open="${esc(T.url)}">Buka</button></div>` : ''}
+        ${T.error ? `<p class="err">${esc(T.error)}</p>` : ''}
+        <p class="hint"><a href="#" data-open="https://github.com/cloudflare/cloudflared/releases/latest" style="color:var(--gold)">Unduh cloudflared</a></p>
+      </div>
+    </div>`;
+  bindInputs(el, (k) => { if (k === 'settings.tunnelEnabled') setTimeout(renderPublik, 300); });
+  $('#pickCf').onclick = async () => {
+    const p = await api.pickExe(); if (!p) return;
+    D.settings = { ...D.settings, cloudflaredPath: p };
+    await save('settings'); renderPublik();
+  };
+}
+
+// ---------------- PENGATURAN ----------------
+async function renderSetelan() {
+  STATUS = await api.status();
+  const el = $('#tab-setelan');
+  el.innerHTML = `
+    <h2>Pengaturan</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Umum</h3>
+        <div class="row"><input type="checkbox" id="s1" data-k="settings.autoLaunch" /><label for="s1">Jalankan otomatis saat komputer menyala</label></div>
+        <div class="row"><input type="checkbox" id="s2" data-k="settings.closeToTray" /><label for="s2">Tombol tutup (✕) hanya menyembunyikan ke tray — tetap berjalan</label></div>
+        <div class="row"><label>Fade masuk/keluar</label><input type="number" min="0" max="5000" step="100" data-k="settings.fadeMs" style="width:90px" /> ms</div>
+        <div class="row"><label>Port layar publik</label><input type="number" min="1024" max="65535" data-k="settings.publicPort" style="width:100px" /></div>
+        ${STATUS.serverError ? `<p class="err">${esc(STATUS.serverError)}</p>` : ''}
+        <p class="hint">Agar perangkat lain bisa membuka layar publik, izinkan aplikasi di firewall saat Windows menanyakannya.</p>
+      </div>
+      <div class="card">
+        <h3>Data</h3>
+        <p class="hint">Semua pengaturan tersimpan di:</p>
+        <div class="url" style="word-break:break-all">${esc(STATUS.dataFile)}</div>
+        <p class="hint" style="margin-top:12px">File audio tidak disalin — aplikasi memutar langsung dari lokasi aslinya, jadi jangan pindahkan/ganti nama foldernya.</p>
+        <p class="hint">Versi ${esc(STATUS.version)}</p>
+      </div>
+    </div>`;
+  bindInputs(el, (k) => { if (k === 'settings.publicPort') setTimeout(renderSetelan, 500); });
+}
+
+// ---------------- mulai ----------------
+(async function init() {
+  D = await api.getData();
+  METHODS = await api.methods();
+  STATUS = await api.status();
+  $('#ver').textContent = 'v' + STATUS.version;
+  await refreshTimes();
+  render();
+  renderNowbar(player.state());
+  log('Aplikasi dimulai');
+  if (D.murotal.autoStart && D.murotal.playlist.length) playMurotal();
+})();

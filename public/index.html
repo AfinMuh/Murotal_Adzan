@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jadwal Sholat</title>
+  <link rel="stylesheet" href="/public.css" />
+</head>
+<body class="t-hijau">
+  <header class="top">
+    <div class="ident">
+      <h1 id="mName">Memuat…</h1>
+      <p id="mAddr"></p>
+    </div>
+    <div class="clock">
+      <div id="clock">--:--<span id="sec">:--</span></div>
+      <div class="dates"><span id="masehi"></span><span id="hijri"></span></div>
+    </div>
+  </header>
+
+  <!-- Tampilan biasa -->
+  <section id="normal" class="hero">
+    <div class="next">
+      <div class="label">Menuju waktu <b id="nextName">–</b></div>
+      <div class="count" id="count">--:--:--</div>
+      <div class="at" id="nextAt"></div>
+    </div>
+    <div class="friday-mini" id="fridayMini" hidden></div>
+  </section>
+
+  <!-- Tampilan khusus hari Jumat -->
+  <section id="jumat" class="jumat" hidden>
+    <div class="jumat-main">
+      <div class="tag">Sholat Jumat · <span id="jDate"></span></div>
+      <div class="jumat-grid">
+        <div class="role big"><small>Khatib</small><b id="jKhatib">–</b></div>
+        <div class="role"><small>Imam</small><b id="jImam">–</b></div>
+        <div class="role"><small>Muadzin</small><b id="jMuadzin">–</b></div>
+      </div>
+      <div class="tema" id="jTema"></div>
+      <div class="jcount">Menuju <b id="jNextName">–</b> <span id="jCount">--:--:--</span></div>
+    </div>
+    <aside class="jumat-list">
+      <h2 id="jMonth">Jadwal Khotbah Bulan Ini</h2>
+      <ol id="jList"></ol>
+    </aside>
+  </section>
+
+  <section class="times" id="times"></section>
+
+  <footer class="ticker"><div class="track" id="ticker"></div></footer>
+
+  <div class="offline" id="offline" hidden>Koneksi ke komputer masjid terputus — mencoba lagi…</div>
+  <script src="/public.js"></script>
+</body>
+</html>

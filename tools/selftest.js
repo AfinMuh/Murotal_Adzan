@@ -1,0 +1,88 @@
+// Uji otomatis (hanya saat SUARA_SELFTEST=1): urutan prioritas pemutar + tangkapan layar tiap menu.
+const fs = require('fs');
+const path = require('path');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+module.exports = async function selftest(win, store) {
+  const media = process.env.SUARA_MEDIA;
+  const out = process.env.SUARA_OUT;
+  fs.mkdirSync(out, { recursive: true });
+  const f = (n) => path.join(media, n);
+  const results = [];
+  const check = (name, ok, info) => { results.push({ name, ok: !!ok, info }); console.log(ok ? 'LULUS' : 'GAGAL', name, info ? JSON.stringify(info) : ''); };
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const state = () => js('player.state()');
+
+  // Data contoh
+  store.set('murotal', { ...store.get().murotal, playlist: [
+    { path: f('murotal 01 Al-Fatihah.mp3'), title: 'murotal 01 Al-Fatihah' },
+    { path: f('murotal 02.wav'), title: 'murotal 02' },
+  ], volume: 80 });
+  store.set('adzan', { ...store.get().adzan, defaultFile: f('adzan video.mp4') });
+  store.set('schedules', [{ id: 'a1', name: 'Tarhim Subuh', enabled: true, files: [{ path: f('tarhim.mp3'), title: 'tarhim' }], volume: 90,
+    times: [{ type: 'prayer', prayer: 'fajr', offset: -15 }], dateMode: 'every', dates: [], rangeStart: '', rangeEnd: '', days: [] },
+  { id: 'a2', name: 'Kajian Senin & Jumat', enabled: true, files: [{ path: f('tarhim.mp3'), title: 'kajian' }], volume: 100,
+    times: [{ type: 'fixed', time: '05:00' }], dateMode: 'range', dates: [], rangeStart: '2026-12-01', rangeEnd: '2027-03-31', days: [1, 5] }]);
+  const k = {};
+  ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25'].forEach((d, i) => (k[d] = { khatib: ['Ust. Ahmad Fauzi', 'KH. Abdullah', 'Ust. Hasan Basri', 'Dr. Yusuf Mansur'][i], imam: 'Ust. Ridwan', muadzin: 'Bpk. Slamet', tema: ['Menjaga lisan', 'Keutamaan sedekah', 'Birrul walidain', 'Muhasabah akhir tahun'][i] }));
+  store.set('khotbah', k);
+  win.webContents.on('console-message', (e) => { if (e.level === 'error' || e.level === 'warning') console.log('[renderer]', e.message); });
+  await new Promise((r) => { win.webContents.once('did-finish-load', r); win.webContents.reload(); });
+  await sleep(1500);
+
+  // 1. Murotal
+  await js('playMurotal()');
+  await sleep(2000);
+  let s = await state();
+  check('Murotal diputar (level 1)', s.top === 1 && s.channels[1].playing, { top: s.top, t: s.channels[1].current });
+
+  // 2. Jadwal menyela murotal
+  win.webContents.send('player:trigger', 2, { title: 'Tarhim Subuh', items: [{ path: f('tarhim.mp3'), title: 'tarhim', volume: 90 }] });
+  await sleep(1500);
+  s = await state();
+  const murotalPos = s.channels[1].current;
+  check('Jadwal menyela murotal', s.top === 2 && s.channels[2].playing && !s.channels[1].playing && s.channels[1].active, { top: s.top, murotalPos });
+
+  // 3. Adzan menyela jadwal
+  win.webContents.send('player:trigger', 3, { title: 'Adzan Dzuhur', items: [{ path: f('adzan video.mp4'), title: 'adzan', volume: 100 }] });
+  await sleep(1500);
+  s = await state();
+  check('Adzan menyela jadwal', s.top === 3 && s.channels[3].playing && !s.channels[2].playing, { top: s.top, video: s.channels[3].hasVideo });
+  check('Video .mp4 terbaca', s.channels[3].hasVideo);
+  await win.webContents.capturePage().then((img) => fs.writeFileSync(path.join(out, '0-adzan-menyela.png'), img.toPNG()));
+
+  // 4. Jadwal lain datang saat adzan -> menunggu
+  win.webContents.send('player:trigger', 2, { title: 'Jadwal kedua', items: [{ path: f('tarhim.mp3'), title: 'kedua', volume: 90 }] });
+  await sleep(300);
+  s = await state();
+  check('Jadwal saat adzan menunggu', s.top === 3 && s.channels[2].count === 2, { count: s.channels[2].count });
+
+  // 5. Adzan selesai -> jadwal lanjut
+  await sleep(4000);
+  s = await state();
+  check('Setelah adzan, jadwal dilanjutkan', s.top === 2 && s.channels[2].playing, { top: s.top, item: s.channels[2].item });
+
+  // 6. Jadwal selesai -> murotal lanjut dari posisi terakhir
+  for (let i = 0; i < 20 && (await state()).top !== 1; i++) await sleep(500);
+  await sleep(1500);
+  s = await state();
+  check('Murotal dilanjutkan dari posisi terakhir', s.top === 1 && s.channels[1].playing && s.channels[1].current >= murotalPos, { murotalPos, now: s.channels[1].current });
+
+  // 7. Tangkapan layar setiap menu
+  const tabs = ['home', 'murotal', 'jadwal', 'adzan', 'khotbah', 'publik', 'setelan'];
+  for (let i = 0; i < tabs.length; i++) {
+    await js(`document.querySelector('[data-tab="${tabs[i]}"]').click()`);
+    if (tabs[i] === 'khotbah') await js(`(()=>{ khotbahMonth = new Date(2026, 11, 1); renderKhotbah(); })()`);
+    await sleep(700);
+    const img = await win.webContents.capturePage();
+    fs.writeFileSync(path.join(out, `${i + 1}-${tabs[i]}.png`), img.toPNG());
+  }
+  await js(`document.querySelector('[data-tab="jadwal"]').click(); editSchedule(1);`);
+  await sleep(500);
+  fs.writeFileSync(path.join(out, '8-edit-jadwal.png'), (await win.webContents.capturePage()).toPNG());
+  await js('closeModal(); player.stopAll()');
+
+  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
+  return results;
+};

@@ -1,0 +1,201 @@
+// Proses utama Electron: jendela pengaturan, tray, server publik, penjadwal, tunnel.
+const { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage, shell, powerSaveBlocker } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const { Store } = require('./store');
+const { Scheduler } = require('./scheduler');
+const { createPublicServer, lanAddresses } = require('./server');
+const { Tunnel } = require('./tunnel');
+const { timesFor, METHODS, ymd } = require('./prayer');
+
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app.commandLine.appendSwitch('lang', 'id'); // format jam 24 jam & tanggal Indonesia di input
+
+const SELFTEST = process.env.SUARA_SELFTEST === '1';
+if (SELFTEST) {
+  app.setPath('userData', process.env.SUARA_SELFTEST_DIR);
+  app.commandLine.appendSwitch('mute-audio');
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+  process.exit(0);
+}
+
+let win = null;
+let tray = null;
+let store, scheduler, server, tunnel;
+let serverState = { port: 0, error: '' };
+let quitting = false;
+const ICON = path.join(__dirname, '..', 'assets', 'icon.png');
+
+function send(channel, ...args) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    minWidth: 900,
+    minHeight: 600,
+    title: 'Suara Masjid',
+    icon: ICON,
+    backgroundColor: '#0f1f1a',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      backgroundThrottling: false, // pemutar & jam tetap jalan saat jendela disembunyikan
+    },
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.on('close', (e) => {
+    if (!quitting && store.get().settings.closeToTray) {
+      e.preventDefault();
+      win.hide();
+    }
+  });
+}
+
+function createTray() {
+  try {
+    tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+  } catch {
+    return;
+  }
+  tray.setToolTip('Suara Masjid');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Buka Suara Masjid', click: () => { win.show(); win.focus(); } },
+    { label: 'Buka layar jadwal publik', click: () => shell.openExternal(`http://localhost:${serverState.port}`) },
+    { type: 'separator' },
+    { label: 'Hentikan semua suara', click: () => send('player:stopAll') },
+    { type: 'separator' },
+    { label: 'Keluar', click: () => { quitting = true; app.quit(); } },
+  ]));
+  tray.on('click', () => { win.isVisible() ? win.focus() : win.show(); });
+}
+
+function startServer() {
+  const port = +store.get().settings.publicPort || 8787;
+  if (server && serverState.port === port && !serverState.error) return;
+  if (server) try { server.close(); } catch {}
+  server = createPublicServer(store);
+  serverState = { port, error: '' };
+  server.on('error', (e) => {
+    serverState.error = e.code === 'EADDRINUSE' ? `Port ${port} sudah dipakai program lain. Ganti port di Pengaturan.` : e.message;
+    send('status:changed');
+  });
+  server.listen(port, '0.0.0.0', () => send('status:changed'));
+  if (store.get().settings.tunnelEnabled) tunnel.start(port, store.get().settings.cloudflaredPath);
+}
+
+function applyAutoLaunch(enabled) {
+  if (process.platform === 'linux') {
+    const dir = path.join(os.homedir(), '.config', 'autostart');
+    const file = path.join(dir, 'suara-masjid.desktop');
+    if (enabled) {
+      const exec = process.env.APPIMAGE || process.execPath;
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(file, `[Desktop Entry]\nType=Application\nName=Suara Masjid\nExec="${exec}" --hidden\nX-GNOME-Autostart-enabled=true\n`);
+    } else if (fs.existsSync(file)) {
+      fs.renameSync(file, file + '.nonaktif'); // tidak dihapus, cukup dinonaktifkan
+    }
+  } else {
+    app.setLoginItemSettings({ openAtLogin: !!enabled, args: ['--hidden'] });
+  }
+}
+
+function registerIpc() {
+  ipcMain.handle('data:get', () => store.get());
+  ipcMain.handle('data:set', (_e, key, value) => {
+    const before = store.get().settings;
+    store.set(key, value);
+    if (key === 'settings') {
+      if (+before.publicPort !== +value.publicPort) startServer();
+      if (before.tunnelEnabled !== value.tunnelEnabled || before.cloudflaredPath !== value.cloudflaredPath) {
+        if (value.tunnelEnabled) tunnel.start(serverState.port, value.cloudflaredPath); else { tunnel.stop(); send('status:changed'); }
+      }
+      if (before.autoLaunch !== value.autoLaunch) applyAutoLaunch(value.autoLaunch);
+    }
+    return true;
+  });
+  ipcMain.handle('files:pick', async (_e, opts = {}) => {
+    const r = await dialog.showOpenDialog(win, {
+      title: opts.title || 'Pilih file audio/video',
+      properties: opts.multi ? ['openFile', 'multiSelections'] : ['openFile'],
+      filters: [{ name: 'Audio/Video', extensions: ['mp3', 'wav', 'mp4', 'm4a', 'ogg', 'webm'] }],
+    });
+    return r.canceled ? [] : r.filePaths;
+  });
+  ipcMain.handle('files:pickExe', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Pilih program cloudflared', properties: ['openFile'] });
+    return r.canceled ? '' : r.filePaths[0];
+  });
+  ipcMain.handle('files:exists', (_e, paths) => paths.map((p) => { try { return fs.existsSync(p); } catch { return false; } }));
+  ipcMain.handle('prayer:range', (_e, startYmd, days, loc) => {
+    const [y, m, d] = startYmd.split('-').map(Number);
+    const out = [];
+    for (let i = 0; i < days; i++) {
+      const t = timesFor(loc || store.get().location, new Date(y, m - 1, d + i));
+      out.push({ date: t.date, ...t.hhmm });
+    }
+    return out;
+  });
+  ipcMain.handle('prayer:methods', () => Object.fromEntries(Object.entries(METHODS).map(([k, v]) => [k, v.label])));
+  ipcMain.handle('app:status', () => ({
+    version: app.getVersion(),
+    port: serverState.port,
+    serverError: serverState.error,
+    lan: lanAddresses(serverState.port),
+    tunnel: tunnel.info(),
+    upcoming: scheduler.upcoming(36).slice(0, 8),
+    dataFile: store.file,
+    today: ymd(new Date()),
+  }));
+  ipcMain.handle('app:openExternal', (_e, url) => {
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+  });
+  ipcMain.on('player:state', (_e, state) => {
+    if (tray) tray.setToolTip(state && state.title ? `Suara Masjid — ${state.title}` : 'Suara Masjid');
+  });
+}
+
+app.on('second-instance', () => {
+  if (win) { win.show(); win.focus(); }
+});
+
+app.whenReady().then(() => {
+  store = new Store(app.getPath('userData'));
+  tunnel = new Tunnel(() => send('status:changed'));
+  registerIpc();
+  createWindow();
+  createTray();
+  startServer();
+  scheduler = new Scheduler(store, (level, payload) => send('player:trigger', level, payload));
+  scheduler.start();
+  powerSaveBlocker.start('prevent-app-suspension'); // cegah aplikasi ditidurkan agar adzan tidak terlewat
+  if (process.argv.includes('--hidden') && store.get().settings.closeToTray) win.once('ready-to-show', () => win.hide());
+  else win.once('ready-to-show', () => win.show());
+  if (SELFTEST) {
+    win.webContents.once('did-finish-load', async () => {
+      try {
+        const res = await require('../tools/selftest')(win, store);
+        process.exitCode = res.every((r) => r.ok) ? 0 : 1;
+      } catch (e) {
+        console.error(e);
+        process.exitCode = 2;
+      }
+      quitting = true;
+      app.quit();
+    });
+  }
+});
+
+app.on('before-quit', () => {
+  quitting = true;
+  if (tunnel) tunnel.stop();
+});
+app.on('window-all-closed', () => app.quit());

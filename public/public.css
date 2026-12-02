@@ -1,0 +1,87 @@
+:root { --vw: 1vw; }
+.t-hijau  { --bg1: #06251d; --bg2: #0b3a2d; --card: rgba(255,255,255,.06); --line: rgba(216,180,90,.28); --text: #f3f7f2; --muted: #a9c4b8; --accent: #e2bd62; --hi: #1f7a55; }
+.t-biru   { --bg1: #08142b; --bg2: #11264a; --card: rgba(255,255,255,.06); --line: rgba(150,190,255,.25); --text: #eef3ff; --muted: #9fb2d6; --accent: #f0c66b; --hi: #2a5aa8; }
+.t-coklat { --bg1: #21150c; --bg2: #3a2615; --card: rgba(255,255,255,.06); --line: rgba(230,190,120,.3); --text: #fbf3e6; --muted: #cdb9a0; --accent: #f0c060; --hi: #7a4f22; }
+.t-terang { --bg1: #f4f1e8; --bg2: #e6efe9; --card: #ffffff; --line: #cfd9d2; --text: #0f2a20; --muted: #5d7469; --accent: #b0821e; --hi: #1f7a55; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  color: var(--text);
+  font-family: "Segoe UI", "Noto Sans", Ubuntu, Roboto, system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255,255,255,.05), transparent 40%),
+    repeating-linear-gradient(45deg, transparent 0 22px, rgba(255,255,255,.018) 22px 23px),
+    repeating-linear-gradient(-45deg, transparent 0 22px, rgba(255,255,255,.018) 22px 23px),
+    linear-gradient(160deg, var(--bg1), var(--bg2));
+  display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden;
+}
+.t-terang body, body.t-terang { background: linear-gradient(160deg, var(--bg1), var(--bg2)); }
+
+.top { display: flex; justify-content: space-between; align-items: center; gap: 2vw; padding: 2.2vh 3vw; border-bottom: 1px solid var(--line); }
+.ident h1 { margin: 0; font-size: clamp(22px, 3.2vw, 64px); letter-spacing: .01em; color: var(--accent); font-weight: 700; }
+.ident p { margin: .3em 0 0; color: var(--muted); font-size: clamp(13px, 1.3vw, 26px); }
+.clock { text-align: right; }
+#clock { font-size: clamp(40px, 6vw, 130px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+#sec { font-size: .45em; color: var(--muted); }
+.dates { display: flex; flex-direction: column; color: var(--muted); font-size: clamp(13px, 1.3vw, 26px); margin-top: .4em; }
+.dates span + span { color: var(--accent); }
+
+.hero { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 2vh 3vw; flex-wrap: wrap; }
+.next { text-align: center; }
+.next .label { font-size: clamp(18px, 2.2vw, 44px); color: var(--muted); }
+.next .label b { color: var(--text); }
+.count { font-size: clamp(56px, 11vw, 240px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; letter-spacing: .02em; }
+.at { font-size: clamp(16px, 1.8vw, 36px); color: var(--accent); }
+.friday-mini { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1.6vw 2vw; max-width: 34vw; min-width: 260px; font-size: clamp(14px, 1.3vw, 26px); }
+.friday-mini small { color: var(--muted); display: block; text-transform: uppercase; letter-spacing: .08em; font-size: .75em; }
+.friday-mini b { color: var(--accent); }
+
+.times { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1vw; padding: 0 3vw 2.5vh; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.4vh .6vw; text-align: center; transition: transform .3s; }
+.tile small { display: block; color: var(--muted); font-size: clamp(13px, 1.4vw, 30px); }
+.tile b { font-size: clamp(22px, 3.2vw, 70px); font-variant-numeric: tabular-nums; }
+.tile.minor b { opacity: .75; }
+.tile.next { background: var(--hi); border-color: var(--accent); transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.25); color: #fff; }
+.tile.next small { color: #fff; }
+.tile.now { outline: 2px solid var(--accent); }
+
+.ticker { border-top: 1px solid var(--line); background: rgba(0,0,0,.25); overflow: hidden; white-space: nowrap; padding: 1.2vh 0; font-size: clamp(15px, 1.6vw, 34px); }
+.t-terang .ticker { background: rgba(0,0,0,.05); }
+.track { display: inline-block; padding-left: 100%; animation: run 30s linear infinite; }
+@keyframes run { to { transform: translateX(-100%); } }
+
+/* Jumat */
+.jumat { flex: 1; display: grid; grid-template-columns: 1.6fr 1fr; gap: 2vw; padding: 2.5vh 3vw; }
+.jumat[hidden], .hero[hidden] { display: none; }
+.jumat-main { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 2.5vw; display: flex; flex-direction: column; gap: 2vh; }
+.tag { display: inline-block; color: var(--accent); font-size: clamp(16px, 1.8vw, 38px); font-weight: 600; letter-spacing: .03em; }
+.jumat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vw; }
+.role { border-left: 4px solid var(--accent); padding-left: 1vw; }
+.role.big { grid-column: 1 / -1; }
+.role small { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-size: clamp(12px, 1.1vw, 24px); }
+.role b { font-size: clamp(20px, 2.4vw, 52px); }
+.role.big b { font-size: clamp(28px, 4vw, 88px); }
+.tema { font-size: clamp(18px, 2vw, 44px); font-style: italic; color: var(--text); opacity: .9; }
+.tema:not(:empty)::before { content: "Tema: "; font-style: normal; color: var(--muted); }
+.jcount { margin-top: auto; font-size: clamp(16px, 1.8vw, 38px); color: var(--muted); }
+.jcount span { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; margin-left: .4em; }
+.jumat-list { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.8vw; }
+.jumat-list h2 { margin: 0 0 1vh; color: var(--accent); font-size: clamp(16px, 1.6vw, 34px); }
+.jumat-list ol { list-style: none; margin: 0; padding: 0; }
+.jumat-list li { padding: 1.1vh 0; border-bottom: 1px dashed var(--line); font-size: clamp(14px, 1.3vw, 28px); }
+.jumat-list li small { display: block; color: var(--muted); font-size: .8em; }
+.jumat-list li.today { color: var(--accent); font-weight: 700; }
+.jumat-list li.past { opacity: .5; }
+
+.offline { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: #a33; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 14px; }
+.offline[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .top { flex-direction: column; align-items: flex-start; }
+  .clock { text-align: left; }
+  .times { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tile.minor { display: none; }
+  .jumat { grid-template-columns: 1fr; }
+  .friday-mini { max-width: none; width: 100%; }
+}

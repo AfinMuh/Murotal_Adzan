@@ -1,0 +1,94 @@
+// Penyimpanan data aplikasi dalam satu file JSON (ditulis atomik).
+const fs = require('fs');
+const path = require('path');
+
+const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+function defaults() {
+  const adzan = {};
+  for (const p of PRAYERS) adzan[p] = { enabled: true, file: '', volume: 100 };
+  return {
+    mosque: {
+      name: 'Masjid Al-Ikhlas',
+      address: 'Jl. Contoh No. 1',
+      runningText: 'Mohon matikan atau senyapkan HP saat sholat berjamaah. Jagalah kebersihan masjid.',
+      theme: 'hijau',
+    },
+    location: {
+      city: 'Jakarta',
+      lat: -6.2088,
+      lon: 106.8456,
+      method: 'KEMENAG',
+      madhab: 'shafi',
+      adjustments: { fajr: 2, sunrise: -2, dhuhr: 2, asr: 2, maghrib: 2, isha: 2 },
+      imsakMinutes: 10,
+      hijriOffset: 0,
+    },
+    adzan: {
+      defaultFile: '',
+      prayers: adzan,
+      jumatDhuhr: true, // putar adzan dzuhur juga pada hari Jumat
+    },
+    murotal: {
+      playlist: [], // [{path, title}]
+      loop: true,
+      shuffle: false,
+      volume: 80,
+      autoStart: false,
+      resumeAfterInterrupt: true,
+    },
+    schedules: [],
+    khotbah: {}, // { 'YYYY-MM-DD': {khatib, imam, muadzin, tema, catatan} }
+    settings: {
+      publicPort: 8787,
+      closeToTray: true,
+      autoLaunch: false,
+      tunnelEnabled: false,
+      cloudflaredPath: '',
+      fadeMs: 800,
+    },
+  };
+}
+
+function deepMerge(base, over) {
+  if (Array.isArray(base) || Array.isArray(over)) return over === undefined ? base : over;
+  if (base && typeof base === 'object' && over && typeof over === 'object') {
+    const out = { ...base };
+    for (const k of Object.keys(over)) out[k] = deepMerge(base[k], over[k]);
+    return out;
+  }
+  return over === undefined ? base : over;
+}
+
+class Store {
+  constructor(dir) {
+    this.file = path.join(dir, 'data.json');
+    fs.mkdirSync(dir, { recursive: true });
+    let saved = {};
+    try {
+      saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+    } catch (e) {
+      if (fs.existsSync(this.file)) {
+        // Simpan salinan file rusak, jangan dihapus.
+        try { fs.copyFileSync(this.file, this.file + '.rusak-' + Date.now()); } catch {}
+      }
+    }
+    this.data = deepMerge(defaults(), saved);
+    this.listeners = [];
+    this.save();
+  }
+  get() { return this.data; }
+  set(key, value) {
+    this.data[key] = value;
+    this.save();
+    this.listeners.forEach((fn) => fn(key));
+  }
+  onChange(fn) { this.listeners.push(fn); }
+  save() {
+    const tmp = this.file + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+    fs.renameSync(tmp, this.file);
+  }
+}
+
+module.exports = { Store, PRAYERS, defaults };

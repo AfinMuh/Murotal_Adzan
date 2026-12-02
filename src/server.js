@@ -1,0 +1,83 @@
+// Server publik (hanya-baca): halaman jadwal sholat + info khotbah Jumat.
+// Tidak ada endpoint yang bisa mengubah data — pengaturan hanya lewat jendela aplikasi.
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { timesFor, hijriString, masehiString, ymd, NAMES } = require('./prayer');
+
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
+
+function fridaysOfMonth(year, month) {
+  const out = [];
+  const d = new Date(year, month, 1);
+  while (d.getMonth() === month) {
+    if (d.getDay() === 5) out.push(ymd(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+
+function publicPayload(store) {
+  const data = store.get();
+  const now = new Date();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const today = timesFor(data.location, now);
+  const next = timesFor(data.location, tomorrow);
+  const isFriday = now.getDay() === 5;
+
+  // Jumat berikutnya (hari ini jika Jumat)
+  const nf = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((5 - now.getDay() + 7) % 7));
+  const nextFriday = ymd(nf);
+  const monthFridays = fridaysOfMonth(nf.getFullYear(), nf.getMonth()).map((date) => ({ date, ...(data.khotbah[date] || {}) }));
+
+  return {
+    serverTime: now.getTime(),
+    tzOffsetMin: -now.getTimezoneOffset(),
+    mosque: data.mosque,
+    city: data.location.city,
+    masehi: masehiString(now),
+    hijri: hijriString(now, data.location.hijriOffset),
+    names: { ...NAMES, dhuhr: isFriday ? 'Jumat' : 'Dzuhur' },
+    today: today.hhmm,
+    tomorrow: next.hhmm,
+    tomorrowDate: next.date,
+    isFriday,
+    nextFriday: { date: nextFriday, ...(data.khotbah[nextFriday] || {}) },
+    monthFridays,
+  };
+}
+
+function lanAddresses(port) {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const a of list || []) {
+      if (a.family === 'IPv4' && !a.internal) out.push(`http://${a.address}:${port}`);
+    }
+  }
+  return out;
+}
+
+function createPublicServer(store) {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+    if (url.pathname === '/api/public') {
+      const body = JSON.stringify(publicPayload(store));
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+      return res.end(body);
+    }
+    let file = url.pathname === '/' ? '/index.html' : url.pathname;
+    const full = path.normalize(path.join(PUBLIC_DIR, file));
+    if (!full.startsWith(PUBLIC_DIR) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      return res.end('Tidak ditemukan');
+    }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(full)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    fs.createReadStream(full).pipe(res);
+  });
+  return server;
+}
+
+module.exports = { createPublicServer, lanAddresses, publicPayload, fridaysOfMonth };
