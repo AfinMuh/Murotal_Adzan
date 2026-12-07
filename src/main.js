@@ -122,6 +122,34 @@ function registerIpc() {
     }
     return true;
   });
+  ipcMain.handle('data:export', async () => {
+    const r = await dialog.showSaveDialog(win, {
+      title: 'Simpan cadangan pengaturan',
+      defaultPath: path.join(app.getPath('documents'), `suara-masjid-pengaturan-${ymd(new Date())}.json`),
+      filters: [{ name: 'Pengaturan Suara Masjid', extensions: ['json'] }],
+    });
+    if (r.canceled || !r.filePath) return '';
+    fs.writeFileSync(r.filePath, JSON.stringify(store.get(), null, 2));
+    return r.filePath;
+  });
+  ipcMain.handle('data:import', async () => {
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Impor pengaturan',
+      properties: ['openFile'],
+      filters: [{ name: 'Pengaturan Suara Masjid', extensions: ['json'] }],
+    });
+    if (r.canceled || !r.filePaths[0]) return { ok: false };
+    let obj;
+    try { obj = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch (e) { return { ok: false, error: 'File bukan JSON yang valid: ' + e.message }; }
+    if (!obj || typeof obj !== 'object' || !(obj.location || obj.mosque || obj.adzan)) return { ok: false, error: 'File ini bukan pengaturan Suara Masjid.' };
+    const before = store.get().settings;
+    store.replaceAll(obj);
+    const after = store.get().settings;
+    if (+before.publicPort !== +after.publicPort) startServer();
+    if (before.autoLaunch !== after.autoLaunch) applyAutoLaunch(after.autoLaunch);
+    if (after.tunnelEnabled) tunnel.start(serverState.port, after.cloudflaredPath); else tunnel.stop();
+    return { ok: true, file: r.filePaths[0] };
+  });
   ipcMain.handle('files:pick', async (_e, opts = {}) => {
     const r = await dialog.showOpenDialog(win, {
       title: opts.title || 'Pilih file audio/video',

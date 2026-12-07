@@ -83,6 +83,13 @@ class Store {
     this.save();
     this.listeners.forEach((fn) => fn(key));
   }
+  /** Ganti semua data (impor). Kunci yang hilang diisi nilai bawaan. Salinan lama disimpan dulu. */
+  replaceAll(obj) {
+    try { fs.copyFileSync(this.file, this.file.replace(/\.json$/, '') + '.sebelum-impor-' + Date.now() + '.json'); } catch {}
+    this.data = deepMerge(defaults(), obj);
+    this.save();
+    Object.keys(this.data).forEach((k) => this.listeners.forEach((fn) => fn(k)));
+  }
   onChange(fn) { this.listeners.push(fn); }
   save() {
     const tmp = this.file + '.tmp';

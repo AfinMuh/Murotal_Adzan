@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   getData: () => ipcRenderer.invoke('data:get'),
   setData: (key, value) => ipcRenderer.invoke('data:set', key, value),
+  exportData: () => ipcRenderer.invoke('data:export'),
+  importData: () => ipcRenderer.invoke('data:import'),
   pickFiles: (opts) => ipcRenderer.invoke('files:pick', opts),
   pickExe: () => ipcRenderer.invoke('files:pickExe'),
   filesExist: (paths) => ipcRenderer.invoke('files:exists', paths),

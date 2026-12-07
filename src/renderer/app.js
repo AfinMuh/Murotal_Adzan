@@ -624,10 +624,27 @@ async function renderSetelan() {
         <p class="hint">Semua pengaturan tersimpan di:</p>
         <div class="url" style="word-break:break-all">${esc(STATUS.dataFile)}</div>
         <p class="hint" style="margin-top:12px">File audio tidak disalin — aplikasi memutar langsung dari lokasi aslinya, jadi jangan pindahkan/ganti nama foldernya.</p>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="expData">Ekspor (cadangan)…</button>
+          <button class="btn" id="impData">Impor pengaturan…</button>
+        </div>
+        <p class="hint">Ekspor untuk cadangan atau pindah ke PC lain. Impor mengganti semua pengaturan (salinan lama disimpan otomatis di folder data).</p>
         <p class="hint">Versi ${esc(STATUS.version)}</p>
       </div>
     </div>`;
   bindInputs(el, (k) => { if (k === 'settings.publicPort') setTimeout(renderSetelan, 500); });
+  $('#expData').onclick = async () => { const f = await api.exportData(); if (f) toast('Tersimpan: ' + f); };
+  $('#impData').onclick = async () => {
+    if (!confirm('Impor akan mengganti semua pengaturan saat ini (salinan lama disimpan). Lanjutkan?')) return;
+    const r = await api.importData();
+    if (r.error) return toast(r.error);
+    if (!r.ok) return;
+    player.stopAll();
+    D = await api.getData();
+    await refreshTimes();
+    toast('Pengaturan diimpor.');
+    render();
+  };
 }
 
 // ---------------- mulai ----------------

@@ -11,8 +11,8 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. Halaman ini hanya bisa dibaca dan otomatis berganti ke **tampilan khusus Jumat** (khatib, imam, muadzin, tema, dan jadwal khotbah sebulan). Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
 
 ## Instal
-- **Windows**: `Suara-Masjid-Setup-1.0.0.exe` (installer) atau `Suara-Masjid-Portable-1.0.0.exe` (tanpa instal).
-- **Linux**: `Suara-Masjid-1.0.0-x86_64.AppImage` (`chmod +x` lalu jalankan), `Suara-Masjid-1.0.0-amd64.deb` (`sudo apt install ./…deb`), atau `.tar.gz`.
+- **Windows**: `Suara-Masjid-Setup-1.0.1.exe` (installer) atau `Suara-Masjid-Portable-1.0.1.exe` (tanpa instal).
+- **Linux**: `Suara-Masjid-1.0.1-x86_64.AppImage` (`chmod +x` lalu jalankan), `Suara-Masjid-1.0.1-amd64.deb` (`sudo apt install ./…deb`), atau `.tar.gz`.
 
 Installer belum ditandatangani, jadi Windows SmartScreen mungkin memberi peringatan ("More info → Run anyway"). Izinkan juga akses jaringan di firewall agar TV/HP bisa membuka layar publik.
 

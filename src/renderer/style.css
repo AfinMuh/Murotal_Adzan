@@ -121,3 +121,4 @@ tr.today td { background: #1d3a31; }
 .khotbah-row.head { color: var(--muted); font-size: 12.5px; }
 .khotbah-row .tgl b { display: block; }
 .khotbah-row .tgl small { color: var(--muted); }
+.row > input[type=checkbox] + label { min-width: 0; flex: 1; color: var(--text); }
