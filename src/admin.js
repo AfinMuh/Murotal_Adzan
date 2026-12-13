@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { ymd, timesFor, NAMES } = require('./prayer');
 const { kasSummary } = require('./kas');
+const I18N = require('./i18n');
 
 const ADMIN_DIR = path.join(__dirname, '..', 'admin');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -193,6 +194,8 @@ class AdminServer {
         player: this.d.playerState(), phase: this.d.phase(), upcoming: this.d.upcoming(),
         runningText: data.mosque.runningText,
         lang: data.settings.language || 'id',
+        timeFormat: data.settings.timeFormat === '12' ? '12' : '24',
+        currency: data.kas.currency || 'IDR',
         murotal: { count: data.murotal.playlist.length },
         schedules: (data.schedules || []).map((s) => ({ id: s.id, name: s.name, enabled: !!s.enabled })),
         kasEnabled: !!data.kas.enabled,
@@ -248,11 +251,12 @@ class AdminServer {
 
     if (p === '/api/kas' && M === 'GET') {
       const items = data.kas.items.slice().reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 60);
-      return this.json(res, 200, { enabled: !!data.kas.enabled, summary: kasSummary({ ...data.kas, enabled: true }), items });
+      return this.json(res, 200, { enabled: !!data.kas.enabled, currency: data.kas.currency || 'IDR', summary: kasSummary({ ...data.kas, enabled: true }), items });
     }
     if (p === '/api/kas' && M === 'POST') {
       const b = await this.readJson(req);
-      const amount = Math.round(Math.abs(+b.amount || 0));
+      const mul = 10 ** I18N.cur(data.kas.currency).dec; // sen hanya untuk mata uang yang memakainya
+      const amount = Math.round(Math.abs(+b.amount || 0) * mul) / mul;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !String(b.desc || '').trim() || !amount) return this.json(res, 400, { error: 'Lengkapi tanggal, keterangan, dan jumlah' });
       const item = { id: crypto.randomBytes(5).toString('hex'), date: b.date, desc: String(b.desc).trim().slice(0, 200), type: b.type === 'out' ? 'out' : 'in', amount };
       this.update('kas', (k) => { k.items.push(item); });

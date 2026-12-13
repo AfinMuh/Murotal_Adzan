@@ -6,9 +6,10 @@ const path = require('path');
 const { PRAYERS } = require('./store');
 const { NAMES, ymd, hm } = require('./prayer');
 const I18N = require('./i18n');
+const geo = require('./geo');
 const T = (k, v) => I18N.t(k, v);
 
-const NTP_SERVERS = ['id.pool.ntp.org', 'time.cloudflare.com', 'time.google.com', 'time.windows.com'];
+const NTP_SERVERS = ['pool.ntp.org', 'time.cloudflare.com', 'time.google.com', 'time.windows.com'];
 const NTP_EPOCH = 2208988800; // detik 1900 → 1970
 const CLOCK_WARN_MS = 30 * 1000;
 const CLOCK_ERR_MS = 90 * 1000;
@@ -155,6 +156,12 @@ class Health {
     // id = kunci tetap (bahasa Indonesia) agar ganti bahasa tidak dianggap masalah baru
     const add = (level, title, detail = '', fix = '', vars) => items.push({ id: title, level, title: T(title, vars), detail, fix });
     const exists = (p) => { try { return fs.existsSync(p); } catch { return false; } };
+
+    // Lokasi & zona waktu
+    const loc = data.location || {};
+    if (!loc.configured) add('warn', 'Lokasi masjid belum diatur', T('Waktu sholat masih memakai lokasi contoh ({city}). Cari kota masjid di menu Adzan & Lokasi.', { city: loc.city }), 'adzan');
+    const tz = geo.tzMismatch(loc);
+    if (tz) add('err', 'Zona waktu PC tidak sesuai lokasi masjid', T('Lokasi: {want} · PC: {have}. Adzan akan berbunyi di jam yang salah — ubah zona waktu Windows/Linux.', tz), 'clock');
 
     // Adzan
     const missingAdzan = [];

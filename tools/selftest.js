@@ -267,6 +267,69 @@ module.exports = async function selftest(win, store) {
   await setLang('language', 'id');
   check('Kembali ke Indonesia', (await js(`document.querySelector('[data-tab="home"] span').textContent`)) === 'Beranda' && I18N_ID(store));
 
+  // 10. Global: cari kota dunia, metode otomatis, zona waktu, format 12 jam, mata uang
+  const I18N = require('../src/i18n');
+  const locBefore = JSON.parse(JSON.stringify(store.get().location));
+  let hr = await js('api.healthCheck()');
+  check('Global: lokasi belum diatur diingatkan', hr.items.some((i) => i.id === 'Lokasi masjid belum diatur'), hr.items.map((i) => i.id));
+  await js(`document.querySelector('[data-tab="adzan"]').click()`);
+  await sleep(600);
+  await js(`document.getElementById('geoQ').value = 'Birmingham'; document.getElementById('geoGo').click()`);
+  let found = false;
+  for (let i = 0; i < 30 && !found; i++) { await sleep(500); found = await js(`!!document.querySelector('[data-geo="0"]')`); }
+  check('Global: cari kota dunia (online)', found, await js(`document.getElementById('geoRes').textContent.slice(0, 200)`));
+  if (found) {
+    await js(`document.querySelector('[data-geo="0"]').click()`);
+    await sleep(1500);
+    const L = store.get().location;
+    check('Global: kota, negara, zona waktu & metode otomatis', L.city === 'Birmingham' && L.country === 'GB' && L.timezone === 'Europe/London' && L.method === 'MOONSIGHTING' && L.configured && L.adjustments.fajr === 0, L);
+    check('Global: mata uang kas tidak berubah bila sudah ada transaksi', store.get().kas.currency === 'IDR', store.get().kas.currency);
+    fs.writeFileSync(path.join(out, 'global-lokasi.png'), (await win.webContents.capturePage()).toPNG());
+    hr = await js('api.healthCheck()');
+    const pcTzLondon = -new Date().getTimezoneOffset() === 0;
+    check('Global: peringatan zona waktu PC ≠ lokasi', pcTzLondon || hr.items.some((i) => i.id === 'Zona waktu PC tidak sesuai lokasi masjid'), hr.items.map((i) => i.id));
+    check('Global: pengingat lokasi hilang setelah diatur', !hr.items.some((i) => i.id === 'Lokasi masjid belum diatur'));
+  }
+  // Format 12 jam
+  await setLang('timeFormat', '12');
+  const pub12 = await fetch(`http://127.0.0.1:${port}/api/public`).then((r) => r.json());
+  check('Global: layar publik menerima format 12 jam', pub12.timeFormat === '12');
+  {
+    const w = new BrowserWindow({ show: false, width: 1280, height: 720 });
+    await w.loadURL(`http://127.0.0.1:${port}/?mode=biasa`);
+    await sleep(2500);
+    fs.writeFileSync(path.join(out, 'publik-12jam.png'), (await w.webContents.capturePage()).toPNG());
+    const tile = await w.webContents.executeJavaScript(`(document.querySelector('#tile-isha b') || {}).textContent || ''`);
+    const sec = await w.webContents.executeJavaScript(`document.getElementById('sec').textContent`);
+    w.destroy();
+    check('Global: jam & jadwal tampil AM/PM di TV', /^\d{1,2}:\d\d ?(AM|PM)$/.test(tile) && /(AM|PM)$/.test(sec), { tile, sec });
+  }
+  check('Global: Beranda aplikasi pakai AM/PM', /(AM|PM)/.test(await js(`document.querySelector('[data-tab="home"]').click(); new Promise((r) => setTimeout(() => r(document.querySelector('.prayer-strip').textContent), 500))`)));
+  if (typeof ck === 'string' && ck) {
+    const st = await fetch(AB + '/api/state', { headers: { ...H, cookie: ck } }).then((r) => r.json());
+    check('Global: panel HP menerima format jam & mata uang', st.timeFormat === '12' && st.currency === 'IDR', { tf: st.timeFormat, cur: st.currency });
+  }
+  await setLang('timeFormat', '24');
+  // Mata uang
+  await js(`document.querySelector('[data-tab="kas"]').click()`);
+  await sleep(600);
+  await js(`(() => { const s = document.querySelector('[data-k="kas.currency"]'); s.value = 'GBP'; s.dispatchEvent(new Event('change')); })()`);
+  await sleep(900);
+  const pubG = await fetch(`http://127.0.0.1:${port}/api/public`).then((r) => r.json());
+  const lbl = await js(`document.getElementById('tAmt').closest('.row').querySelector('label').textContent`);
+  fs.writeFileSync(path.join(out, 'global-kas-gbp.png'), (await win.webContents.capturePage()).toPNG());
+  check('Global: mata uang kas GBP', store.get().kas.currency === 'GBP' && pubG.kas && pubG.kas.currency === 'GBP' && /£/.test(lbl), { lbl, pub: pubG.kas && pubG.kas.currency });
+  const fm = [I18N.money(1234.5, 'GBP', 'en'), I18N.money(1500000, 'IDR', 'id'), I18N.money(-12.345, 'KWD', 'ar'),
+    I18N.parseMoney('1,234.56', 'USD', 'en'), I18N.parseMoney('1.234,56', 'EUR', 'id'), I18N.parseMoney('1.500.000', 'IDR', 'id'),
+    I18N.time('16:05', '12', 'en'), I18N.time('00:30', '12', 'ar'), I18N.time('12:00', '12', 'en'), I18N.time('16:05', '24', 'en')];
+  check('Global: format uang & jam', JSON.stringify(fm) === JSON.stringify(['£ 1,234.50', 'Rp 1.500.000', '−KWD 12.345', 1234.56, 1234.56, 1500000, '4:05 PM', '12:30 ص', '12:00 PM', '16:05']), fm);
+  // Kembalikan
+  store.set('kas', { ...store.get().kas, currency: 'IDR' });
+  store.set('location', locBefore);
+  await js('api.getData().then((d) => { D = d; })').catch(() => {});
+  await js(`document.querySelector('[data-tab="home"]').click()`);
+  await sleep(500);
+
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
   // 8. Penjaga: tampilan crash → dimuat ulang otomatis
   win.webContents.forcefullyCrashRenderer();

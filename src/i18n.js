@@ -41,6 +41,51 @@
   I18N.dateShort = function (s, lang) { var p = String(s).split('-'); return +p[2] + ' ' + I18N.monthShort(+p[1] - 1, lang); };
 
   // Nama waktu sholat (kunci internal → teks Indonesia = kunci kamus)
+  // ---- Jam: format 24 jam ("16:05") atau 12 jam ("4:05 PM" / "4:05 م") ----
+  I18N.time = function (hhmm, fmt, lang) {
+    if (fmt !== '12' || !hhmm || String(hhmm).indexOf(':') < 0) return hhmm;
+    var p = String(hhmm).split(':'), h = +p[0], ar = I18N.norm(lang || I18N.lang) === 'ar';
+    var suf = h < 12 ? (ar ? 'ص' : 'AM') : (ar ? 'م' : 'PM');
+    return (h % 12 || 12) + ':' + p[1] + ' ' + suf;
+  };
+
+  // ---- Mata uang kas: simbol + jumlah angka desimal (0 = tanpa sen) ----
+  I18N.CURRENCIES = {
+    IDR: ['Rp', 0], MYR: ['RM', 2], SGD: ['S$', 2], BND: ['B$', 2], PHP: ['₱', 2], THB: ['฿', 2],
+    USD: ['$', 2], CAD: ['C$', 2], AUD: ['A$', 2], NZD: ['NZ$', 2], EUR: ['€', 2], GBP: ['£', 2],
+    CHF: ['CHF', 2], SEK: ['kr', 2], NOK: ['kr', 2], DKK: ['kr', 2], RUB: ['₽', 2], ZAR: ['R', 2],
+    SAR: ['SAR', 2], AED: ['AED', 2], QAR: ['QAR', 2], KWD: ['KWD', 3], BHD: ['BHD', 3], OMR: ['OMR', 3],
+    JOD: ['JOD', 3], EGP: ['EGP', 2], MAD: ['MAD', 2], DZD: ['DZD', 2], TND: ['TND', 3], LYD: ['LYD', 3],
+    IQD: ['IQD', 0], IRR: ['IRR', 0], TRY: ['₺', 2], AZN: ['₼', 2], KZT: ['₸', 2], UZS: ['UZS', 0],
+    PKR: ['Rs', 0], INR: ['₹', 2], BDT: ['৳', 2], LKR: ['Rs', 2], AFN: ['AFN', 0], NGN: ['₦', 2],
+    KES: ['KSh', 2], TZS: ['TSh', 0], UGX: ['USh', 0], XOF: ['CFA', 0], XAF: ['FCFA', 0], SDG: ['SDG', 2],
+    SOS: ['SOS', 0], ETB: ['Br', 2], JPY: ['¥', 0], CNY: ['¥', 2], KRW: ['₩', 0], HKD: ['HK$', 2],
+  };
+  I18N.cur = function (code) { var c = I18N.CURRENCIES[code] || I18N.CURRENCIES.IDR; return { code: I18N.CURRENCIES[code] ? code : 'IDR', sym: c[0], dec: c[1] }; };
+  // Pemisah ribuan/desimal mengikuti bahasa: Indonesia 1.500.000,50 — English/Arab 1,500,000.50
+  I18N.seps = function (lang) { return I18N.norm(lang || I18N.lang) === 'id' ? ['.', ','] : [',', '.']; };
+  I18N.num = function (n, code, lang) {
+    var c = I18N.cur(code), s = I18N.seps(lang), v = Math.abs(+n || 0);
+    var f = v.toFixed(c.dec).split('.');
+    var int = f[0].replace(/\B(?=(\d{3})+(?!\d))/g, s[0]);
+    return int + (c.dec ? s[1] + f[1] : '');
+  };
+  I18N.money = function (n, code, lang) {
+    var c = I18N.cur(code);
+    return ((+n || 0) < 0 ? '−' : '') + c.sym + ' ' + I18N.num(n, code, lang);
+  };
+  /** Teks ketikan pengguna -> angka. "1.500.000" (id), "1,500.50" (en). */
+  I18N.parseMoney = function (s, code, lang) {
+    var c = I18N.cur(code), sp = I18N.seps(lang);
+    var t = String(s == null ? '' : s).replace(/[^\d.,]/g, '').split(sp[0]).join('');
+    if (sp[1] === ',') t = t.replace(/,/g, '.');
+    var parts = t.split('.');
+    if (parts.length > 2) t = parts.slice(0, -1).join('') + '.' + parts[parts.length - 1];
+    var v = parseFloat(t) || 0;
+    var m = Math.pow(10, c.dec);
+    return Math.round(v * m) / m;
+  };
+
   I18N.PRAYER_ID = { imsak: 'Imsak', fajr: 'Subuh', sunrise: 'Terbit', dhuhr: 'Dzuhur', asr: 'Ashar', maghrib: 'Maghrib', isha: 'Isya', jumat: 'Jumat' };
   I18N.prayer = function (k, lang) { return I18N.tl(I18N.norm(lang || I18N.lang), I18N.PRAYER_ID[k] || k); };
 
@@ -211,7 +256,6 @@
     "Adzan &amp; Lokasi": "Adhan &amp; Location",
     "Prioritas tertinggi: adzan menyela murotal dan jadwal, lalu keduanya dilanjutkan setelah adzan selesai.": "Highest priority: the adhan interrupts murottal and schedules, which resume after the adhan ends.",
     "Lokasi masjid": "Mosque location",
-    "Pilih kota": "Choose city",
     "— isi manual —": "— enter manually —",
     "Nama lokasi (tampil di layar)": "Location name (shown on screen)",
     "Lintang (latitude)": "Latitude",
@@ -319,7 +363,6 @@
     "Jenis": "Type",
     "Keterangan": "Description",
     "mis. Infaq Jumat, Listrik PLN, Kotak amal": "e.g. Friday donations, electricity bill, charity box",
-    "Jumlah (Rp)": "Amount (Rp)",
     "Tambah": "Add",
     "Bulan ini: masuk {in} · keluar {out}": "This month: in {in} · out {out}",
     "Ekspor semua (CSV)…": "Export all (CSV)…",
@@ -603,7 +646,49 @@
     "gagal": "failed",
     "Tidak bisa menghubungi server waktu (tidak ada internet?)": "Cannot reach a time server (no internet?)",
     "Masuk@login": "Sign in",
-    "Keluar@login": "Sign out"
+    "Keluar@login": "Sign out",
+    "Lokasi belum diatur — waktu sholat masih memakai lokasi contoh.": "Location not set yet — prayer times still use the sample location.",
+    "Cari kota (seluruh dunia, perlu internet)": "Search city (worldwide, needs internet)",
+    "mis. Bantul, Birmingham, Istanbul": "e.g. Birmingham, Istanbul, Jakarta",
+    "Cari": "Search",
+    "Kota di Indonesia (tanpa internet)": "Cities in Indonesia (offline)",
+    "Zona waktu lokasi": "Location time zone",
+    "Lintang tinggi (Subuh/Isya saat malam pendek)": "High latitude (Fajr/Isha on short nights)",
+    "Otomatis (disarankan)": "Automatic (recommended)",
+    "Tengah malam": "Middle of the night",
+    "Sepertujuh malam": "One-seventh of the night",
+    "Menurut sudut fajar": "Twilight angle",
+    "Lokasi di atas 45° lintang: Subuh & Isya di musim panas dihitung dengan aturan di atas. Bandingkan dengan jadwal masjid/otoritas setempat dan atur koreksi bila perlu.": "Location above 45° latitude: summer Fajr & Isha use the rule above. Compare with your local mosque/authority timetable and adjust if needed.",
+    "Tambah/kurangi menit agar sama dengan jadwal resmi masjid atau otoritas setempat.": "Add/subtract minutes to match the official timetable of your mosque or local authority.",
+    "Kembalikan ke bawaan metode": "Reset to method defaults",
+    "Mencari…": "Searching…",
+    "Pencarian gagal (tidak ada internet?). Pilih dari daftar atau isi koordinat manual.": "Search failed (no internet?). Pick from the list or enter coordinates manually.",
+    "Kota tidak ditemukan.": "City not found.",
+    "Lokasi: {city}. Metode: {method} — bisa diubah.": "Location: {city}. Method: {method} — you can change it.",
+    "Mata uang": "Currency",
+    "Jumlah ({cur})": "Amount ({cur})",
+    "Format jam": "Time format",
+    "24 jam (16:05)": "24-hour (16:05)",
+    "12 jam (4:05 PM)": "12-hour (4:05 PM)",
+    "Format jam diubah. Kolom isian jam ikut berubah setelah aplikasi dibuka ulang.": "Time format changed. Time input fields follow after the app is restarted.",
+    "Waktu sholat masih memakai lokasi contoh ({city}). Cari kota masjid di menu Adzan & Lokasi.": "Prayer times still use the sample location ({city}). Search for your mosque's city under Adhan & Location.",
+    "Lokasi: {want} · PC: {have}. Adzan akan berbunyi di jam yang salah — ubah zona waktu Windows/Linux.": "Location: {want} · PC: {have}. The adhan will play at the wrong time — change the Windows/Linux time zone.",
+    "Lokasi masjid belum diatur": "Mosque location not set",
+    "Zona waktu PC tidak sesuai lokasi masjid": "PC time zone doesn't match the mosque location",
+    "Dubai / UEA (18,2° / 18,2°)": "Dubai / UAE (18.2° / 18.2°)",
+    "Kuwait (18° / 17,5°)": "Kuwait (18° / 17.5°)",
+    "Qatar (18° / 90 mnt)": "Qatar (18° / 90 min)",
+    "Diyanet Turki (18° / 17°)": "Diyanet, Turkey (18° / 17°)",
+    "Institut Geofisika Teheran (17,7° / 14°)": "Institute of Geophysics, Tehran (17.7° / 14°)",
+    "Moonsighting Committee (18° / 18°, musiman)": "Moonsighting Committee (18° / 18°, seasonal)",
+    "UOIF Prancis (12° / 12°)": "UOIF France (12° / 12°)",
+    "Rusia (16° / 15°)": "Russia (16° / 15°)",
+    "Aljazair (18° / 17°)": "Algeria (18° / 17°)",
+    "Maroko (19° / 17°)": "Morocco (19° / 17°)",
+    "Tunisia (18° / 18°)": "Tunisia (18° / 18°)",
+    "Masjid Al-Ikhlas": "Al-Ikhlas Mosque",
+    "Jl. Contoh No. 1": "1 Example Street",
+    "Mohon matikan atau senyapkan HP saat sholat berjamaah. Jagalah kebersihan masjid.": "Please switch off or silence your phone during congregational prayer. Help keep the mosque clean.",
   };
   I18N.dict.ar = {
     "Belum ada file.": "لا توجد ملفات بعد.",
@@ -771,7 +856,6 @@
     "Adzan &amp; Lokasi": "الأذان والموقع",
     "Prioritas tertinggi: adzan menyela murotal dan jadwal, lalu keduanya dilanjutkan setelah adzan selesai.": "أعلى أولوية: يقاطع الأذان التلاوة والجداول، ثم تُستأنف بعد انتهائه.",
     "Lokasi masjid": "موقع المسجد",
-    "Pilih kota": "اختر المدينة",
     "— isi manual —": "— إدخال يدوي —",
     "Nama lokasi (tampil di layar)": "اسم الموقع (يظهر على الشاشة)",
     "Lintang (latitude)": "خط العرض",
@@ -879,7 +963,6 @@
     "Jenis": "النوع",
     "Keterangan": "البيان",
     "mis. Infaq Jumat, Listrik PLN, Kotak amal": "مثال: تبرعات الجمعة، فاتورة الكهرباء، صندوق الصدقات",
-    "Jumlah (Rp)": "المبلغ (روبية)",
     "Tambah": "إضافة",
     "Bulan ini: masuk {in} · keluar {out}": "هذا الشهر: وارد {in} · صادر {out}",
     "Ekspor semua (CSV)…": "تصدير الكل (CSV)…",
@@ -1163,7 +1246,49 @@
     "gagal": "فشل",
     "Tidak bisa menghubungi server waktu (tidak ada internet?)": "تعذّر الاتصال بخادم الوقت (لا يوجد إنترنت؟)",
     "Masuk@login": "دخول",
-    "Keluar@login": "خروج"
+    "Keluar@login": "خروج",
+    "Lokasi belum diatur — waktu sholat masih memakai lokasi contoh.": "لم يُحدَّد الموقع بعد — أوقات الصلاة ما زالت حسب الموقع التجريبي.",
+    "Cari kota (seluruh dunia, perlu internet)": "ابحث عن مدينة (حول العالم، يتطلب الإنترنت)",
+    "mis. Bantul, Birmingham, Istanbul": "مثال: القاهرة، إسطنبول، برمنغهام",
+    "Cari": "بحث",
+    "Kota di Indonesia (tanpa internet)": "مدن إندونيسيا (دون إنترنت)",
+    "Zona waktu lokasi": "المنطقة الزمنية للموقع",
+    "Lintang tinggi (Subuh/Isya saat malam pendek)": "خطوط العرض العليا (الفجر/العشاء في الليالي القصيرة)",
+    "Otomatis (disarankan)": "تلقائي (موصى به)",
+    "Tengah malam": "منتصف الليل",
+    "Sepertujuh malam": "سُبع الليل",
+    "Menurut sudut fajar": "حسب زاوية الشفق",
+    "Lokasi di atas 45° lintang: Subuh & Isya di musim panas dihitung dengan aturan di atas. Bandingkan dengan jadwal masjid/otoritas setempat dan atur koreksi bila perlu.": "الموقع فوق خط عرض 45°: يُحسب الفجر والعشاء صيفًا وفق القاعدة أعلاه. قارِن بجدول المسجد أو الجهة المحلية وعدِّل عند الحاجة.",
+    "Tambah/kurangi menit agar sama dengan jadwal resmi masjid atau otoritas setempat.": "أضف أو أنقص دقائق لتطابق الجدول الرسمي للمسجد أو الجهة المحلية.",
+    "Kembalikan ke bawaan metode": "إعادة إلى القيم الافتراضية للطريقة",
+    "Mencari…": "جارٍ البحث…",
+    "Pencarian gagal (tidak ada internet?). Pilih dari daftar atau isi koordinat manual.": "فشل البحث (لا يوجد إنترنت؟). اختر من القائمة أو أدخل الإحداثيات يدويًا.",
+    "Kota tidak ditemukan.": "لم يتم العثور على المدينة.",
+    "Lokasi: {city}. Metode: {method} — bisa diubah.": "الموقع: {city}. الطريقة: {method} — يمكن تغييرها.",
+    "Mata uang": "العملة",
+    "Jumlah ({cur})": "المبلغ ({cur})",
+    "Format jam": "صيغة الوقت",
+    "24 jam (16:05)": "24 ساعة (16:05)",
+    "12 jam (4:05 PM)": "12 ساعة (4:05 م)",
+    "Format jam diubah. Kolom isian jam ikut berubah setelah aplikasi dibuka ulang.": "تم تغيير صيغة الوقت. تتغير حقول إدخال الوقت بعد إعادة تشغيل التطبيق.",
+    "Waktu sholat masih memakai lokasi contoh ({city}). Cari kota masjid di menu Adzan & Lokasi.": "أوقات الصلاة ما زالت حسب الموقع التجريبي ({city}). ابحث عن مدينة المسجد في قائمة الأذان والموقع.",
+    "Lokasi: {want} · PC: {have}. Adzan akan berbunyi di jam yang salah — ubah zona waktu Windows/Linux.": "الموقع: {want} · الحاسوب: {have}. سيُرفع الأذان في وقت خاطئ — غيّر المنطقة الزمنية في Windows/Linux.",
+    "Lokasi masjid belum diatur": "لم يُحدَّد موقع المسجد",
+    "Zona waktu PC tidak sesuai lokasi masjid": "المنطقة الزمنية للحاسوب لا تطابق موقع المسجد",
+    "Dubai / UEA (18,2° / 18,2°)": "دبي / الإمارات (18.2° / 18.2°)",
+    "Kuwait (18° / 17,5°)": "الكويت (18° / 17.5°)",
+    "Qatar (18° / 90 mnt)": "قطر (18° / 90 دقيقة)",
+    "Diyanet Turki (18° / 17°)": "رئاسة الشؤون الدينية التركية (18° / 17°)",
+    "Institut Geofisika Teheran (17,7° / 14°)": "معهد الجيوفيزياء، طهران (17.7° / 14°)",
+    "Moonsighting Committee (18° / 18°, musiman)": "لجنة رؤية الهلال (18° / 18°، موسمي)",
+    "UOIF Prancis (12° / 12°)": "اتحاد المنظمات الإسلامية في فرنسا (12° / 12°)",
+    "Rusia (16° / 15°)": "روسيا (16° / 15°)",
+    "Aljazair (18° / 17°)": "الجزائر (18° / 17°)",
+    "Maroko (19° / 17°)": "المغرب (19° / 17°)",
+    "Tunisia (18° / 18°)": "تونس (18° / 18°)",
+    "Masjid Al-Ikhlas": "مسجد الإخلاص",
+    "Jl. Contoh No. 1": "شارع المثال 1",
+    "Mohon matikan atau senyapkan HP saat sholat berjamaah. Jagalah kebersihan masjid.": "يُرجى إغلاق الهاتف أو كتم صوته أثناء صلاة الجماعة. حافظوا على نظافة المسجد.",
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = I18N;

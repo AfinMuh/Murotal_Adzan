@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('api', {
   pickExe: () => ipcRenderer.invoke('files:pickExe'),
   filesExist: (paths) => ipcRenderer.invoke('files:exists', paths),
   prayerRange: (start, days, loc) => ipcRenderer.invoke('prayer:range', start, days, loc),
+  methodAdj: (m) => ipcRenderer.invoke('prayer:methodAdj', m),
+  geoSearch: (q) => ipcRenderer.invoke('geo:search', q),
   methods: () => ipcRenderer.invoke('prayer:methods'),
   status: () => ipcRenderer.invoke('app:status'),
   openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),

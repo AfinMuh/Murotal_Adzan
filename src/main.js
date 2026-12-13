@@ -15,16 +15,44 @@ const { Health } = require('./health');
 const I18N = require('./i18n');
 const T = (k, v) => I18N.t(k, v);
 const { windowsFor } = require('./iqamah');
-const { timesFor, METHODS, ymd } = require('./prayer');
+const { timesFor, METHODS, ymd, methodAdjustments } = require('./prayer');
+const geo = require('./geo');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-app.commandLine.appendSwitch('lang', 'id'); // format jam 24 jam & tanggal Indonesia di input
 
 const SELFTEST = process.env.SUARA_SELFTEST === '1';
 if (process.env.SUARA_DATA_DIR) app.setPath('userData', process.env.SUARA_DATA_DIR); // folder data alternatif
 if (SELFTEST) {
   app.setPath('userData', process.env.SUARA_SELFTEST_DIR);
   app.commandLine.appendSwitch('mute-audio');
+}
+
+// Format input jam/tanggal di jendela aplikasi (harus diatur sebelum Electron siap):
+// 12 jam -> en-US; 24 jam -> Indonesia atau en-GB (dd/mm/yyyy).
+(function inputLocale() {
+  let st = {};
+  try { st = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'data.json'), 'utf8')).settings || {}; } catch {}
+  app.commandLine.appendSwitch('lang', st.timeFormat === '12' ? 'en-US' : (!st.language || st.language === 'id') ? 'id' : 'en-GB');
+})();
+
+/** Instalasi baru: bahasa & data contoh mengikuti bahasa/negara Windows/Linux. */
+function firstRunDefaults() {
+  const osLang = String(app.getLocale() || '').toLowerCase();
+  const lang = /^(id|ms)/.test(osLang) ? 'id' : /^ar/.test(osLang) ? 'ar' : 'en';
+  const cc = String(app.getLocaleCountryCode() || '').toUpperCase() || (lang === 'id' ? 'ID' : '');
+  const d = store.get();
+  const L = (k) => I18N.tl(lang, k);
+  store.set('settings', { ...d.settings, language: lang, publicLanguage: lang });
+  if (lang !== 'id') {
+    store.set('mosque', { ...d.mosque, name: L(d.mosque.name), address: L(d.mosque.address), runningText: L(d.mosque.runningText) });
+  }
+  if (cc && cc !== 'ID') {
+    // Lokasi sementara (Makkah) sampai pengurus mencari kota masjidnya; Beranda menampilkan pengingat.
+    const method = 'UMMALQURA';
+    store.set('location', { ...d.location, city: lang === 'ar' ? 'مكة المكرمة' : 'Makkah', country: 'SA', timezone: 'Asia/Riyadh', lat: 21.4225, lon: 39.8262, method, adjustments: methodAdjustments(method), imsakMinutes: 0, configured: false });
+    const cur = geo.currencyForCountry(cc);
+    if (cur) store.set('kas', { ...d.kas, currency: cur });
+  }
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -153,6 +181,7 @@ function registerIpc() {
   ipcMain.handle('data:set', (_e, key, value) => {
     const before = store.get().settings;
     if (key === 'settings') value = { ...value, adminPin: before.adminPin }; // PIN hanya diubah lewat admin:setPin
+    if (key === 'location') value = { ...value, configured: true }; // pengguna sudah mengatur lokasi
     store.set(key, value);
     if (key === 'settings') {
       if (before.adminEnabled !== value.adminEnabled || +before.adminPort !== +value.adminPort) admin.apply();
@@ -219,6 +248,10 @@ function registerIpc() {
     return out;
   });
   ipcMain.handle('prayer:methods', () => Object.fromEntries(Object.entries(METHODS).map(([k, v]) => [k, v.label])));
+  ipcMain.handle('prayer:methodAdj', (_e, m) => methodAdjustments(m));
+  ipcMain.handle('geo:search', async (_e, q) => {
+    try { return { results: await geo.searchCity(q, I18N.lang) }; } catch (e) { return { error: e.message || String(e) }; }
+  });
   ipcMain.handle('app:status', () => ({
     version: app.getVersion(),
     port: serverState.port,
@@ -315,6 +348,7 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
+  if (store.isNew && !SELFTEST) firstRunDefaults();
   I18N.lang = I18N.norm(store.get().settings.language);
   eventlog = new EventLog(app.getPath('userData'));
   eventlog.add('info', T('Aplikasi dimulai (versi {v})', { v: app.getVersion() }));

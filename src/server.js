@@ -47,6 +47,7 @@ function publicPayload(store) {
     city: data.location.city,
     lang,
     dir: I18N.dir(lang),
+    timeFormat: data.settings.timeFormat === '12' ? '12' : '24',
     masehi: masehiString(now, lang),
     hijri: hijriString(now, data.location.hijriOffset, lang),
     names,
@@ -59,7 +60,7 @@ function publicPayload(store) {
       key: w.key, name: w.name, jumat: w.jumat, adzan: w.adzan, iqamah: w.iqamah, end: w.end,
     })),
     slides: slidesPayload(data, ymd(now)),
-    kas: data.kas && data.kas.showOnScreen ? kasSummary(data.kas, now) : null,
+    kas: data.kas && data.kas.showOnScreen ? { ...kasSummary(data.kas, now), currency: data.kas.currency || 'IDR' } : null,
     nextFriday: { date: nextFriday, ...(data.khotbah[nextFriday] || {}) },
     monthFridays,
   };

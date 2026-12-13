@@ -8,9 +8,20 @@
   const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const T = (k, v) => I18N.t(k, v);
   const PN = (k) => I18N.prayer(k);
-  const fmtNum = (n) => new Intl.NumberFormat('id-ID').format(Math.round(+n || 0));
-  const rupiah = (n) => 'Rp ' + fmtNum(n);
-  const parseAmount = (s) => +String(s).replace(/[^\d]/g, '') || 0;
+  // Mata uang & format jam mengikuti pengaturan di PC (dikirim lewat /api/state dan /api/kas)
+  let CUR = 'IDR';
+  let TF = '24';
+  const fmtNum = (n) => I18N.num(n, CUR);
+  const rupiah = (n) => I18N.money(n, CUR);
+  const parseAmount = (s) => I18N.parseMoney(s, CUR);
+  const TM = (hhmm) => I18N.time(hhmm, TF);
+  const setCurrency = (c) => {
+    CUR = c || 'IDR';
+    const lbl = $('#tAmtLbl');
+    if (lbl) lbl.textContent = T('Jumlah ({cur})', { cur: I18N.cur(CUR).sym });
+    const inp = $('#tAmt');
+    if (inp) inp.placeholder = fmtNum(1500000);
+  };
   const tgl = (s) => { const [y, m, d] = s.split('-').map(Number); return `${d} ${I18N.monthShort(m - 1)} ${y}`; };
   const LEVEL = { get 1() { return T('Murotal'); }, get 2() { return T('Jadwal'); }, get 3() { return T('Adzan'); } };
   const PHASE_TEXT = { iqamah: 'Menuju iqamah', khotbah: 'Khotbah', sholat: 'Sholat berjamaah' };
@@ -33,6 +44,7 @@
         Object.keys(I18N.LANGS).map((k) => `<option value="${k}">${esc(I18N.LANGS[k])}</option>`).join('');
       sel.value = mine;
     });
+    setCurrency(CUR);
   }
   $$('select.lang').forEach((sel) => (sel.onchange = () => {
     try { if (sel.value) localStorage.setItem(LS, sel.value); else localStorage.removeItem(LS); } catch {}
@@ -104,6 +116,7 @@
     if (!S) return;
     $('#mosque').textContent = S.mosque;
     if (S.lang && S.lang !== pcLang) { pcLang = S.lang; applyLang(); tickClock(); }
+    if (S.timeFormat !== TF || S.currency !== CUR) { TF = S.timeFormat || '24'; setCurrency(S.currency); tickClock(); }
     const p = S.player || { channels: {} };
     $('#nowTitle').textContent = p.title || T('Tidak ada yang diputar');
     $('#lanes').innerHTML = [1, 2, 3].map((l) => {
@@ -133,7 +146,7 @@
     const nowHm = `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
     const next = keys.find((k) => k !== 'imsak' && k !== 'sunrise' && S.times[k] > nowHm);
     const isFri = new Date().getDay() === 5;
-    $('#times').innerHTML = keys.map((k) => `<div class="${k === next ? 'next' : ''}"><small>${PN(k === 'dhuhr' && isFri ? 'jumat' : k)}</small><b>${S.times[k]}</b></div>`).join('');
+    $('#times').innerHTML = keys.map((k) => `<div class="${k === next ? 'next' : ''}"><small>${PN(k === 'dhuhr' && isFri ? 'jumat' : k)}</small><b>${TM(S.times[k])}</b></div>`).join('');
 
     const today = S.today;
     $('#upcoming').innerHTML = S.upcoming.map((u) => {
@@ -218,11 +231,13 @@
   // ---------- kas ----------
   let tType = 'in';
   $$('.seg button').forEach((b) => (b.onclick = () => { tType = b.dataset.type; $$('.seg button').forEach((x) => x.classList.toggle('on', x === b)); }));
-  $('#tAmt').oninput = (e) => { const v = parseAmount(e.target.value); e.target.value = v ? fmtNum(v) : ''; };
+  $('#tAmt').onblur = (e) => { const v = parseAmount(e.target.value); e.target.value = v ? fmtNum(v) : ''; };
+  $('#tAmt').oninput = (e) => { if (I18N.cur(CUR).dec) return; const v = parseAmount(e.target.value); e.target.value = v ? fmtNum(v) : ''; };
   async function loadKas() {
     if (!$('#tDate').value) $('#tDate').value = ymd(new Date());
     const r = await call('GET', '/api/kas').catch((e) => { toast(e.message, true); return null; });
     if (!r) return;
+    if (r.currency !== CUR) setCurrency(r.currency);
     const s = r.summary;
     $('#kasLabel').textContent = `${T('Laporan kas')} · ${kasLabel(s)}`;
     $('#kasOff').hidden = r.enabled;
@@ -321,7 +336,7 @@
   // ---------- mulai ----------
   function tickClock() {
     const d = new Date();
-    $('#clock').textContent = `${I18N.day(d.getDay())}${I18N.lang === 'ar' ? '،' : ','} ${d.getDate()} ${I18N.month(d.getMonth())} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('#clock').textContent = `${I18N.day(d.getDay())}${I18N.lang === 'ar' ? '،' : ','} ${d.getDate()} ${I18N.month(d.getMonth())} · ${TM(`${pad(d.getHours())}:${pad(d.getMinutes())}`)}`;
   }
   async function start() {
     $('#login').hidden = true;

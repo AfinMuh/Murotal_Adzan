@@ -5,6 +5,17 @@
   var MINOR = { imsak: 1, sunrise: 1 };
   var LANG = 'id', appliedLang = '';
   function T(k, v) { return I18N.tl(LANG, k, v); }
+  function TM(hhmm) { return I18N.time(hhmm, D && D.timeFormat, LANG); }
+  function clockText(w) {
+    var s = pad(w.getUTCHours()) + ':' + pad(w.getUTCMinutes());
+    return D && D.timeFormat === '12' ? TM(s).split(' ')[0] : s;
+  }
+  // Kotak jadwal: "1:30" + AM/PM kecil sebaris (tidak turun ke baris kedua)
+  function tileTime(hhmm) {
+    var t = TM(hhmm), i = t.indexOf(' ');
+    return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<small class="ap">' + esc(t.slice(i + 1)) + '</small>';
+  }
+  function ampm(w) { return D && D.timeFormat === '12' ? ' ' + TM(pad(w.getUTCHours()) + ':00').split(' ')[1] : ''; }
   var PHASE_MODES = { iqamah: 1, khotbah: 1, sholat: 1 };
   var slideIdx = 0, slideStart = Date.now(), slideKey = '';
   var mode = (location.search.match(/mode=(\w+)/) || [])[1]; // ?mode=jumat / ?mode=biasa untuk pratinjau
@@ -73,7 +84,7 @@
     $('ticker').style.animationDuration = Math.max(20, t.length / 4) + 's';
 
     $('times').innerHTML = KEYS.map(function (k) {
-      return '<div class="tile' + (MINOR[k] ? ' minor' : '') + '" id="tile-' + k + '"><small>' + esc(D.names[k]) + '</small><b>' + D.today[k] + '</b></div>';
+      return '<div class="tile' + (MINOR[k] ? ' minor' : '') + '" id="tile-' + k + '"><small>' + esc(D.names[k]) + '</small><b>' + tileTime(D.today[k]) + '</b></div>';
     }).join('');
 
     var fri = isFridayView();
@@ -106,8 +117,8 @@
   function tick() {
     if (!D) return;
     var w = wall();
-    $('clock').firstChild.nodeValue = pad(w.getUTCHours()) + ':' + pad(w.getUTCMinutes());
-    $('sec').textContent = ':' + pad(w.getUTCSeconds());
+    $('clock').firstChild.nodeValue = clockText(w);
+    $('sec').textContent = ':' + pad(w.getUTCSeconds()) + ampm(w);
     var day = wallYmd(w);
     if (lastDay && day !== lastDay) { lastDay = day; return load(); }
     lastDay = day;
@@ -125,7 +136,7 @@
     var name = D.names[next.k];
     $('nextName').textContent = name;
     $('count').textContent = cd;
-    $('nextAt').textContent = T(next.besok ? 'Besok' : 'Pukul') + ' ' + next.t;
+    $('nextAt').textContent = T(next.besok ? 'Besok' : 'Pukul') + ' ' + TM(next.t);
     $('jNextName').textContent = name;
     $('jCount').textContent = cd;
 
@@ -162,7 +173,7 @@
     if (!p) { el.hidden = true; return; }
     el.hidden = false;
     el.className = 'phase ' + p.phase;
-    $('phClock').textContent = pad(w.getUTCHours()) + ':' + pad(w.getUTCMinutes());
+    $('phClock').textContent = clockText(w) + ampm(w);
     var left = Math.max(0, p.left);
     var pn = p.w.jumat ? D.names.jumat : D.names[p.w.key];
     var mmss = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
@@ -174,7 +185,7 @@
       var nf = D.nextFriday || {};
       $('phTitle').textContent = T('Khotbah Jumat sedang berlangsung');
       $('phCount').textContent = mmss;
-      $('phSub').innerHTML = (nf.khatib ? esc(T('Khatib')) + ': <b>' + esc(nf.khatib) + '</b><br>' : '') + esc(T('Mohon tenang dan tidak berbicara')) + ' &middot; ' + esc(T('iqamah pukul {time}', { time: p.iqamah }));
+      $('phSub').innerHTML = (nf.khatib ? esc(T('Khatib')) + ': <b>' + esc(nf.khatib) + '</b><br>' : '') + esc(T('Mohon tenang dan tidak berbicara')) + ' &middot; ' + esc(T('iqamah pukul {time}', { time: TM(p.iqamah) }));
     } else {
       $('phTitle').textContent = T('Sholat {prayer} sedang berlangsung', { prayer: pn });
       $('phCount').textContent = '';
@@ -183,10 +194,7 @@
   }
 
   // ---------- Slide bergantian: jadwal -> kas -> poster ----------
-  function rupiah(n) {
-    var s = String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return (n < 0 ? '−' : '') + 'Rp ' + s;
-  }
+  function rupiah(n) { return I18N.money(n, D.kas && D.kas.currency, LANG); }
   function slideList() {
     var sl = D.slides || {}, list = [{ t: 'main', s: sl.mainSeconds || 30 }];
     if (D.kas) list.push({ t: 'kas', s: sl.kasSeconds || 15 });

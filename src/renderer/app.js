@@ -12,6 +12,12 @@ const pname = (k) => I18N.prayer(k);
 const dayName = (i) => I18N.day(i);
 const monthName = (i) => I18N.month(i);
 const LOC = () => I18N.locale();
+// Format jam (24/12) & mata uang kas — mengikuti pengaturan
+const tm = (hhmm) => I18N.time(hhmm, D && D.settings && D.settings.timeFormat);
+const CUR = () => (D && D.kas && D.kas.currency) || 'IDR';
+const money = (n) => I18N.money(n, CUR());
+const parseAmount = (s) => I18N.parseMoney(s, CUR());
+const numFmt = (n) => I18N.num(n, CUR());
 
 const PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const STRIP_KEYS = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -28,7 +34,7 @@ const logs = [];
 // ---------------- util ----------------
 function getPath(o, p) { return p.split('.').reduce((a, k) => (a == null ? a : a[k]), o); }
 function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); ks.reduce((a, k) => (a[k] ??= {}), o)[last] = v; }
-async function save(key) { await api.setData(key, D[key]); }
+async function save(key) { if (key === 'location') D.location.configured = true; await api.setData(key, D[key]); }
 let toastT;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
 function log(msg, isErr) {
@@ -153,13 +159,15 @@ function nextPrayer() {
 let lastDay = ymd(new Date());
 setInterval(async () => {
   const now = new Date();
-  $('#sideClock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  $('#sideClock').textContent = D.settings.timeFormat === '12'
+    ? tm(`${pad(now.getHours())}:${pad(now.getMinutes())}`).replace(/ /, `:${pad(now.getSeconds())} `)
+    : `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
   if (ymd(now) !== lastDay) { lastDay = ymd(now); await refreshTimes(); if (currentTab === 'home') render(); }
   const n = nextPrayer();
   if (n) {
     const diff = Math.max(0, Math.floor((n.at - now) / 1000));
     const name = pname(n.key === 'dhuhr' && n.at.getDay() === 5 ? 'jumat' : n.key);
-    $('#sideNext').textContent = `${name} ${n.time} · −${Math.floor(diff / 3600)}:${pad(Math.floor((diff % 3600) / 60))}:${pad(diff % 60)}`;
+    $('#sideNext').textContent = `${name} ${tm(n.time)} · −${Math.floor(diff / 3600)}:${pad(Math.floor((diff % 3600) / 60))}:${pad(diff % 60)}`;
   }
   if (currentTab === 'home' && now.getSeconds() === 0) renderUpcoming();
 }, 1000);
@@ -197,7 +205,7 @@ function updatePhaseCount() {
   const target = PHASE.phase === 'sholat' ? PHASE.endAt : PHASE.iqamahAt;
   const s = Math.max(0, Math.round((target - Date.now()) / 1000));
   const label = t(PHASE.phase === 'sholat' ? 'selesai' : 'iqamah');
-  $('#phaseCount').textContent = `${label} ${PHASE.phase === 'sholat' ? PHASE.end : PHASE.iqamah} · −${Math.floor(s / 60)}:${pad(s % 60)}`;
+  $('#phaseCount').textContent = `${label} ${tm(PHASE.phase === 'sholat' ? PHASE.end : PHASE.iqamah)} · −${Math.floor(s / 60)}:${pad(s % 60)}`;
 }
 setInterval(updatePhaseCount, 1000);
 api.on('phase:changed', setPhase);
@@ -226,7 +234,7 @@ async function renderIqamah() {
           <td><input type="checkbox" data-k="iqamah.prayers.${k}.enabled" /></td><td>${label(k)}</td>
           <td><input type="number" min="0" max="120" data-k="iqamah.prayers.${k}.iqamah" style="width:80px" /></td>
           <td><input type="number" min="0" max="120" data-k="iqamah.prayers.${k}.sholat" style="width:80px" /></td>
-          <td class="num">${w && isToday ? `<bdi>${w.adzan} → <b>${w.iqamah}</b> → ${w.end}</bdi>` : '<span class="hint">–</span>'}</td></tr>`;
+          <td class="num">${w && isToday ? `<bdi>${tm(w.adzan)} → <b>${tm(w.iqamah)}</b> → ${tm(w.end)}</bdi>` : '<span class="hint">–</span>'}</td></tr>`;
       }).join('')}</table>
       <p class="hint">${t('Contoh Jumat: adzan 11:33 + 30 menit (khotbah) = iqamah 12:03, lalu sholat 15 menit, jadi jeda selesai 12:18.')}</p>
     </div>
@@ -264,7 +272,7 @@ async function renderIqamah() {
 function prayerStrip(day, highlightNext = true) {
   const n = highlightNext ? nextPrayer() : null;
   const isFri = new Date(day.date + 'T12:00').getDay() === 5;
-  return `<div class="prayer-strip">${STRIP_KEYS.map((k) => `<div class="${n && n.key === k && ymd(n.at) === day.date ? 'next' : ''}"><small>${pname(k === 'dhuhr' && isFri ? 'jumat' : k)}</small><b>${day[k]}</b></div>`).join('')}</div>`;
+  return `<div class="prayer-strip">${STRIP_KEYS.map((k) => `<div class="${n && n.key === k && ymd(n.at) === day.date ? 'next' : ''}"><small>${pname(k === 'dhuhr' && isFri ? 'jumat' : k)}</small><b>${tm(day[k])}</b></div>`).join('')}</div>`;
 }
 function publicUrls() {
   if (!STATUS) return '';
@@ -328,7 +336,7 @@ async function renderUpcoming() {
   box.innerHTML = STATUS.upcoming.length ? STATUS.upcoming.map((e) => `
     <div class="item"><span class="lv lv${e.level}">${e.level}</span>
       <div class="t">${esc(e.title)}</div>
-      <b class="num">${dayLabel(e.at.slice(0, 10))}${e.at.slice(11)}</b></div>`).join('')
+      <b class="num">${dayLabel(e.at.slice(0, 10))}${tm(e.at.slice(11))}</b></div>`).join('')
     : `<p class="hint">${t('Belum ada. Pasang file adzan di menu Adzan &amp; Lokasi.')}</p>`;
 }
 function renderLog() {
@@ -570,14 +578,14 @@ function markPlaying() {
 
 // ---------------- JADWAL ----------------
 function describeSchedule(s) {
-  const tm = (s.times || []).map((x) => x.type === 'prayer'
+  const tms = (s.times || []).map((x) => x.type === 'prayer'
     ? (x.offset ? t(x.offset < 0 ? '{n} mnt sebelum {prayer}' : '{n} mnt setelah {prayer}', { n: Math.abs(x.offset), prayer: pname(x.prayer) }) : t('tepat {prayer}', { prayer: pname(x.prayer) }))
-    : x.time).join(', ') || t('(belum ada jam)');
+    : tm(x.time)).join(', ') || t('(belum ada jam)');
   let d = t('setiap hari');
   if (s.dateMode === 'dates') d = t('tanggal') + ' ' + ((s.dates || []).join(', ') || '–');
   if (s.dateMode === 'range') d = `${s.rangeStart || '…'} ${t('s/d')} ${s.rangeEnd || '…'}`;
   const days = (s.days || []).length ? ' · ' + t('hari') + ' ' + s.days.slice().sort().map((x) => dayName(x)).join(I18N.dir() === 'rtl' ? '، ' : ', ') : '';
-  return `${t('Jam')} ${tm} · ${d}${days}`;
+  return `${t('Jam')} ${tms} · ${d}${days}`;
 }
 function renderJadwal() {
   const el = $('#tab-jadwal');
@@ -712,19 +720,29 @@ async function renderAdzan() {
     <div class="grid">
       <div class="card">
         <h3>${t('Lokasi masjid')}</h3>
-        <div class="field"><span>${t('Pilih kota')}</span><select id="city"><option value="-1">${t('— isi manual —')}</option>${CITIES.map((c, i) => `<option value="${i}" ${i === cityIdx ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></div>
+        ${L.configured ? '' : `<p class="err">${t('Lokasi belum diatur — waktu sholat masih memakai lokasi contoh.')}</p>`}
+        <div class="field"><span>${t('Cari kota (seluruh dunia, perlu internet)')}</span>
+          <div class="row" style="margin:0"><input type="text" id="geoQ" placeholder="${t('mis. Bantul, Birmingham, Istanbul')}" style="flex:1" /><button class="btn small" id="geoGo">${t('Cari')}</button></div></div>
+        <div id="geoRes"></div>
+        <div class="field"><span>${t('Kota di Indonesia (tanpa internet)')}</span><select id="city"><option value="-1">${t('— isi manual —')}</option>${CITIES.map((c, i) => `<option value="${i}" ${i === cityIdx ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></div>
         <div class="field"><span>${t('Nama lokasi (tampil di layar)')}</span><input type="text" data-k="location.city" /></div>
         <div class="row"><label>${t('Lintang (latitude)')}</label><input type="number" step="0.0001" data-k="location.lat" style="width:140px" /></div>
         <div class="row"><label>${t('Bujur (longitude)')}</label><input type="number" step="0.0001" data-k="location.lon" style="width:140px" /></div>
         <p class="hint">${t('Koordinat tepat bisa diambil dari Google Maps (klik kanan pada lokasi masjid). Zona waktu mengikuti jam komputer.')}</p>
+        ${L.timezone ? `<p class="hint">${t('Zona waktu lokasi')}: <span dir="ltr">${esc(L.timezone)}</span></p>` : ''}
         <div class="field"><span>${t('Metode perhitungan')}</span><select data-k="location.method">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}">${esc(t(v))}</option>`).join('')}</select></div>
         <div class="row"><label>${t('Mazhab Ashar')}</label><select data-k="location.madhab"><option value="shafi">${t("Syafi'i (bayangan 1×)")}</option><option value="hanafi">${t('Hanafi (bayangan 2×)')}</option></select></div>
+        <div class="field"><span>${t('Lintang tinggi (Subuh/Isya saat malam pendek)')}</span><select data-k="location.highLat">
+          <option value="auto">${t('Otomatis (disarankan)')}</option><option value="middle">${t('Tengah malam')}</option>
+          <option value="seventh">${t('Sepertujuh malam')}</option><option value="angle">${t('Menurut sudut fajar')}</option></select></div>
+        ${Math.abs(+L.lat) > 45 ? `<p class="hint">${t('Lokasi di atas 45° lintang: Subuh & Isya di musim panas dihitung dengan aturan di atas. Bandingkan dengan jadwal masjid/otoritas setempat dan atur koreksi bila perlu.')}</p>` : ''}
         <div class="row"><label>${pname('imsak')}</label><input type="number" data-k="location.imsakMinutes" style="width:70px" /> ${t('menit sebelum Subuh')}</div>
         <div class="row"><label>${t('Koreksi Hijriah')}</label><input type="number" data-k="location.hijriOffset" style="width:70px" /> ${t('hari')}</div>
       </div>
       <div class="card">
         <h3>${t('Koreksi waktu (ihtiyath, menit)')}</h3>
-        <p class="hint">${t('Bawaan Kemenag: +2 menit (Terbit −2). Sesuaikan dengan jadwal resmi daerah Anda.')}</p>
+        <p class="hint">${L.method === 'KEMENAG' ? t('Bawaan Kemenag: +2 menit (Terbit −2). Sesuaikan dengan jadwal resmi daerah Anda.') : t('Tambah/kurangi menit agar sama dengan jadwal resmi masjid atau otoritas setempat.')}</p>
+        <button class="btn small" id="adjReset">${t('Kembalikan ke bawaan metode')}</button>
         ${['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k) => `<div class="row"><label>${pname(k)}</label><input type="number" data-k="location.adjustments.${k}" style="width:80px" /></div>`).join('')}
       </div>
     </div>
@@ -746,15 +764,41 @@ async function renderAdzan() {
     <div class="card" style="margin-top:16px">
       <h3>${t('Jadwal 7 hari ke depan')}</h3>
       <table><tr><th>${t('Tanggal')}</th>${STRIP_KEYS.map((k) => `<th class="num">${pname(k)}</th>`).join('')}</tr>
-      ${week.map((d, i) => `<tr class="${i === 0 ? 'today' : ''}"><td>${dayName(new Date(d.date + 'T12:00').getDay())}, ${d.date}</td>${STRIP_KEYS.map((k) => `<td class="num">${d[k]}</td>`).join('')}</tr>`).join('')}</table>
+      ${week.map((d, i) => `<tr class="${i === 0 ? 'today' : ''}"><td>${dayName(new Date(d.date + 'T12:00').getDay())}, ${d.date}</td>${STRIP_KEYS.map((k) => `<td class="num">${tm(d[k])}</td>`).join('')}</tr>`).join('')}</table>
     </div>`;
   bindInputs(el, async (k) => {
     if (k.startsWith('location')) { await refreshTimes(); renderAdzan(); }
   });
+  const geoSearch = async () => {
+    const q = $('#geoQ').value.trim();
+    if (q.length < 2) return;
+    $('#geoRes').innerHTML = `<p class="hint">${t('Mencari…')}</p>`;
+    const r = await api.geoSearch(q);
+    if (r.error) { $('#geoRes').innerHTML = `<p class="err">${t('Pencarian gagal (tidak ada internet?). Pilih dari daftar atau isi koordinat manual.')}</p>`; return; }
+    if (!r.results.length) { $('#geoRes').innerHTML = `<p class="hint">${t('Kota tidak ditemukan.')}</p>`; return; }
+    $('#geoRes').innerHTML = `<div class="geo-list">${r.results.map((c, i) => `<button class="btn small geo" data-geo="${i}"><b>${esc(c.name)}</b> <span class="hint">${esc([c.region, c.country].filter(Boolean).join(', '))}</span></button>`).join('')}</div>`;
+    $$('[data-geo]', el).forEach((b) => (b.onclick = async () => {
+      const c = r.results[+b.dataset.geo];
+      Object.assign(D.location, { city: c.name, country: c.cc, timezone: c.timezone, lat: c.lat, lon: c.lon, method: c.method, adjustments: await api.methodAdj(c.method) });
+      if (c.cc !== 'ID') D.location.imsakMinutes = 0;
+      await save('location');
+      // Mata uang kas ikut negara, selama belum ada transaksi
+      if (c.currency && !D.kas.items.length && D.kas.currency !== c.currency) { D.kas.currency = c.currency; await save('kas'); }
+      await refreshTimes();
+      renderAdzan();
+      toast(t('Lokasi: {city}. Metode: {method} — bisa diubah.', { city: c.name, method: t(METHODS[c.method] || c.method) }));
+    }));
+  };
+  $('#geoGo').onclick = geoSearch;
+  $('#geoQ').onkeydown = (e) => { if (e.key === 'Enter') geoSearch(); };
+  $('#adjReset').onclick = async () => {
+    D.location.adjustments = await api.methodAdj(D.location.method);
+    await save('location'); await refreshTimes(); renderAdzan();
+  };
   $('#city').onchange = async (e) => {
     const c = CITIES[+e.target.value];
     if (!c) return;
-    Object.assign(D.location, { city: c[0], lat: c[1], lon: c[2] });
+    Object.assign(D.location, { city: c[0], lat: c[1], lon: c[2], country: 'ID', timezone: '' });
     await save('location');
     await refreshTimes();
     renderAdzan();
@@ -936,8 +980,10 @@ async function renderPublik() {
 }
 
 // ---------------- KAS MASJID ----------------
-const rupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(+n || 0));
-const parseAmount = (s) => +String(s).replace(/[^\d]/g, '') || 0;
+const rupiah = money;
+function currencyOptions() {
+  return Object.keys(I18N.CURRENCIES).sort().map((c) => `<option value="${c}">${c} (${esc(I18N.CURRENCIES[c][0])})</option>`).join('');
+}
 let kasMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 async function renderKas() {
   const el = $('#tab-kas');
@@ -958,7 +1004,8 @@ async function renderKas() {
         <div class="row"><input type="checkbox" id="k0" data-k="kas.enabled" /><label for="k0">${t('Aktifkan laporan kas')}</label></div>
         <div class="row"><input type="checkbox" id="k1" data-k="kas.showOnScreen" /><label for="k1">${t('Tampilkan di layar publik')}</label></div>
         <div class="row"><label>${t('Periode laporan')}</label><select data-k="kas.period"><option value="pekan">${t('Pekanan (Jumat – Kamis)')}</option><option value="bulan">${t('Bulanan')}</option></select></div>
-        <div class="row"><label>${t('Saldo awal')}</label><input type="text" id="kOpen" value="${new Intl.NumberFormat('id-ID').format(+K.openingBalance || 0)}" style="width:160px" /></div>
+        <div class="row"><label>${t('Mata uang')}</label><select data-k="kas.currency">${currencyOptions()}</select></div>
+        <div class="row"><label>${t('Saldo awal')}</label><input type="text" id="kOpen" dir="ltr" value="${numFmt(+K.openingBalance || 0)}" style="width:160px" /></div>
         <div class="row"><label>${t('per tanggal')}</label><input type="date" data-k="kas.openingDate" /></div>
         <p class="hint">${t('Transaksi sebelum tanggal ini diabaikan.')}</p>
       </div>
@@ -977,7 +1024,7 @@ async function renderKas() {
         <div class="row"><label>${t('Tanggal')}</label><input type="date" id="tDate" value="${ymd(new Date())}" /></div>
         <div class="row"><label>${t('Jenis')}</label><select id="tType"><option value="in">${t('Pemasukan')}</option><option value="out">${t('Pengeluaran')}</option></select></div>
         <div class="field"><span>${t('Keterangan')}</span><input type="text" id="tDesc" placeholder="${t('mis. Infaq Jumat, Listrik PLN, Kotak amal')}" /></div>
-        <div class="row"><label>${t('Jumlah (Rp)')}</label><input type="text" id="tAmt" inputmode="numeric" placeholder="1.500.000" style="width:160px" /></div>
+        <div class="row"><label>${t('Jumlah ({cur})', { cur: I18N.cur(CUR()).sym })}</label><input type="text" id="tAmt" dir="ltr" inputmode="decimal" placeholder="${numFmt(1500000)}" style="width:160px" /></div>
         <button class="btn primary" id="tAdd">＋ ${t('Tambah')}</button>
       </div>
     </div>
@@ -998,7 +1045,8 @@ async function renderKas() {
     </div>`;
   bindInputs(el, () => setTimeout(renderKas, 50));
   $('#kOpen').onchange = async (e) => { K.openingBalance = parseAmount(e.target.value); await save('kas'); renderKas(); };
-  $('#tAmt').oninput = (e) => { const v = parseAmount(e.target.value); e.target.value = v ? new Intl.NumberFormat('id-ID').format(v) : ''; };
+  $('#tAmt').onblur = (e) => { const v = parseAmount(e.target.value); e.target.value = v ? numFmt(v) : ''; };
+  if (!I18N.cur(CUR()).dec) $('#tAmt').oninput = (e) => { const v = parseAmount(e.target.value); e.target.value = v ? numFmt(v) : ''; };
   $('#tAdd').onclick = async () => {
     const date = $('#tDate').value, desc = $('#tDesc').value.trim(), amount = parseAmount($('#tAmt').value);
     if (!date) return toast(t('Isi tanggal.'));
@@ -1020,7 +1068,7 @@ async function renderKas() {
     renderKas();
   }));
   $('#kCsv').onclick = async () => {
-    const rows = [[t('Tanggal'), t('Keterangan'), t('Jenis'), t('Jumlah')]].concat(
+    const rows = [[t('Tanggal'), t('Keterangan'), t('Jenis'), `${t('Jumlah')} (${CUR()})`]].concat(
       K.items.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map((x) => [x.date, x.desc, t(x.type === 'out' ? 'Pengeluaran' : 'Pemasukan'), x.amount]));
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     const f = await api.saveText(`kas-masjid-${ymd(new Date())}.csv`, csv);
@@ -1121,6 +1169,7 @@ async function renderSetelan() {
         <h3>${t('Umum')}</h3>
         <div class="row"><label>${t('Bahasa aplikasi')}</label><select data-k="settings.language">${langOptions()}</select></div>
         <div class="row"><label>${t('Bahasa layar publik')}</label><select data-k="settings.publicLanguage">${langOptions()}</select></div>
+        <div class="row"><label>${t('Format jam')}</label><select data-k="settings.timeFormat"><option value="24">${t('24 jam (16:05)')}</option><option value="12">${t('12 jam (4:05 PM)')}</option></select></div>
         <div class="row"><input type="checkbox" id="s1" data-k="settings.autoLaunch" /><label for="s1">${t('Jalankan otomatis saat komputer menyala')}</label></div>
         <div class="row"><input type="checkbox" id="s2" data-k="settings.closeToTray" /><label for="s2">${t('Tombol tutup (✕) hanya menyembunyikan ke tray — tetap berjalan')}</label></div>
         <div class="row"><label>${t('Fade masuk/keluar')}</label><input type="number" min="0" max="5000" step="100" data-k="settings.fadeMs" style="width:90px" /> ms</div>
@@ -1147,6 +1196,7 @@ async function renderSetelan() {
   bindInputs(el, (k, v) => {
     if (k === 'settings.language') { applyLanguage(v); renderNowbar(player.state()); setPhase(PHASE); }
     if (['settings.publicPort', 'settings.adminEnabled', 'settings.adminPort', 'settings.language'].includes(k)) setTimeout(renderSetelan, k === 'settings.language' ? 300 : 500);
+    if (k === 'settings.timeFormat') toast(t('Format jam diubah. Kolom isian jam ikut berubah setelah aplikasi dibuka ulang.'));
   });
   bindAdminCard();
   bindSpeakerCard();

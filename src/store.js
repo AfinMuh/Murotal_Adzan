@@ -16,10 +16,14 @@ function defaults() {
     },
     location: {
       city: 'Jakarta',
+      country: 'ID', // kode negara ISO (dari pencarian kota)
+      timezone: 'Asia/Jakarta', // zona waktu lokasi (untuk peringatan bila jam PC beda zona)
+      configured: false, // true setelah lokasi diatur pengguna
       lat: -6.2088,
       lon: 106.8456,
       method: 'KEMENAG',
       madhab: 'shafi',
+      highLat: 'auto', // aturan lintang tinggi: auto | middle | seventh | angle
       adjustments: { fajr: 2, sunrise: -2, dhuhr: 2, asr: 2, maghrib: 2, isha: 2 },
       imsakMinutes: 10,
       hijriOffset: 0,
@@ -61,6 +65,7 @@ function defaults() {
       enabled: false,
       showOnScreen: true,
       period: 'pekan', // 'pekan' (Jumat-Kamis) | 'bulan'
+      currency: 'IDR', // kode mata uang ISO 4217
       openingBalance: 0,
       openingDate: '',
       items: [], // [{id, date, desc, type: 'in'|'out', amount}]
@@ -70,6 +75,7 @@ function defaults() {
       publicPort: 8787,
       language: 'id', // bahasa aplikasi & panel HP: id | en | ar
       publicLanguage: 'id', // bahasa layar publik (TV)
+      timeFormat: '24', // '24' (16:05) | '12' (4:05 PM)
       audioDeviceId: '', // '' = speaker bawaan sistem
       audioDeviceLabel: '',
       adminEnabled: false, // panel admin lewat HP (jaringan lokal saja)
@@ -109,6 +115,9 @@ class Store {
         try { fs.copyFileSync(this.file, this.file + '.rusak-' + Date.now()); } catch {}
       }
     }
+    this.isNew = !Object.keys(saved).length;
+    // Data lama (sebelum ada penanda): lokasinya memang sudah diatur pengguna.
+    if (saved.location && saved.location.configured === undefined) saved.location.configured = true;
     this.data = deepMerge(defaults(), saved);
     this.listeners = [];
     this.save();
@@ -122,6 +131,7 @@ class Store {
   /** Ganti semua data (impor). Kunci yang hilang diisi nilai bawaan. Salinan lama disimpan dulu. */
   replaceAll(obj) {
     try { fs.copyFileSync(this.file, this.file.replace(/\.json$/, '') + '.sebelum-impor-' + Date.now() + '.json'); } catch {}
+    if (obj && obj.location && obj.location.configured === undefined) obj.location.configured = true;
     this.data = deepMerge(defaults(), obj);
     this.save();
     Object.keys(this.data).forEach((k) => this.listeners.forEach((fn) => fn(k)));

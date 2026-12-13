@@ -6,7 +6,7 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 |---|---|---|
 | 1 (terendah) | **Murotal** — playlist .mp3/.wav/.mp4 | Berulang/acak; dijeda otomatis saat level lebih tinggi bunyi, lalu dilanjutkan dari posisi terakhir |
 | 2 | **Jadwal audio** | Jam tetap atau relatif waktu sholat (mis. tarhim 15 menit sebelum Subuh); setiap hari / tanggal tertentu / rentang tanggal; bisa dibatasi hari (mis. Senin & Jumat 05:00) |
-| 3 (tertinggi) | **Adzan** otomatis | Waktu sholat dihitung offline dari lokasi (default Kemenag RI); file adzan bisa dipasang sendiri per waktu |
+| 3 (tertinggi) | **Adzan** otomatis | Waktu sholat dihitung offline dari lokasi masjid di mana pun di dunia; file adzan bisa dipasang sendiri per waktu |
 
 **Jeda iqamah & mode sholat**: setelah adzan, murotal & jadwal ditahan sampai sholat selesai, lalu dilanjutkan otomatis. Jadwal yang jatuh di dalam jeda ditunda. Menit adzan→iqamah dan lama sholat diatur per waktu (Jumat: adzan→khotbah→iqamah). Ada bel iqamah opsional, dan tombol "Akhiri jeda" kalau sholat selesai lebih cepat.
 
@@ -32,6 +32,15 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 - *Bahasa aplikasi* mengatur aplikasi PC, menu tray, notifikasi, dan pesan kesehatan. Panel HP mengikuti bahasa ini, tapi tiap HP bisa memilih bahasanya sendiri dari menu di pojok atas.
 - *Bahasa layar publik* diatur terpisah (juga ada di menu Layar Publik), misalnya aplikasi berbahasa Indonesia sementara TV menampilkan bahasa Arab.
 - Bahasa Arab memakai tata letak kanan-ke-kiri. Nama hari, bulan, dan tanggal Hijriah ikut bahasa yang dipilih; angka jam tetap 0–9.
+
+**Dipakai di negara mana saja**:
+- *Lokasi*: menu Adzan & Lokasi → **Cari kota** (seluruh dunia, butuh internet sekali saja; yang dikirim hanya nama kota ke layanan gratis Open-Meteo). Setelah itu semua perhitungan berjalan offline. Tanpa internet: pilih kota Indonesia dari daftar, atau isi lintang/bujur manual.
+- *Metode perhitungan* dipilih otomatis sesuai negara dan bisa diganti: Kemenag RI, JAKIM, MUIS, Umm al-Qura, Dubai, Kuwait, Qatar, Diyanet (Turki), Teheran, Mesir, Karachi, ISNA, Moonsighting Committee, UOIF (Prancis), Rusia, Aljazair, Maroko, Tunisia, Muslim World League. Koreksi menit (ihtiyath) mengikuti bawaan metode; tombol *Kembalikan ke bawaan metode* tersedia.
+- *Lintang tinggi* (Inggris, Skandinavia, Kanada, dll.): aturan Subuh/Isya saat malam pendek bisa dipilih (otomatis / tengah malam / sepertujuh malam / sudut fajar). Di wilayah kutub dipakai lintang aman terdekat; bandingkan dengan jadwal otoritas setempat.
+- *Zona waktu*: aplikasi memperingatkan di Beranda bila zona waktu PC tidak sama dengan zona waktu lokasi masjid.
+- *Format jam* 24 jam atau 12 jam (AM/PM) — Pengaturan → Umum; berlaku di aplikasi, layar publik, dan panel HP.
+- *Mata uang kas*: Kas Masjid → Mata uang (IDR, MYR, SGD, USD, EUR, GBP, SAR, AED, TRY, PKR, INR, EGP, NGN, dan lainnya). Otomatis mengikuti negara saat kota dipilih, selama belum ada transaksi.
+- *Instalasi baru* memakai bahasa Windows/Linux (Indonesia/Melayu → Indonesia, Arab → Arab, lainnya → English). Di luar Indonesia, lokasi awal hanya contoh (Makkah) dan Beranda mengingatkan untuk mencari kota masjid.
 - Data yang diketik pengurus (nama masjid, teks berjalan, nama khatib, nama jadwal) tidak diterjemahkan.
 
 Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. Halaman ini hanya bisa dibaca dan menampilkan hitung mundur iqamah, "khotbah sedang berlangsung", dan layar redup saat sholat; otomatis berganti ke **tampilan khusus Jumat** (khatib, imam, muadzin, tema, dan jadwal khotbah sebulan). Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).

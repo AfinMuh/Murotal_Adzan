@@ -9,7 +9,7 @@ const I18N = require('../src/i18n');
 const ROOT = path.join(__dirname, '..');
 const FILES = [
   'src/renderer/app.js', 'src/renderer/player.js', 'src/renderer/index.html',
-  'src/main.js', 'src/health.js', 'src/scheduler.js', 'src/admin.js', 'src/server.js', 'src/updater.js', 'src/tunnel.js', 'src/prayer.js',
+  'src/main.js', 'src/health.js', 'src/scheduler.js', 'src/admin.js', 'src/server.js', 'src/updater.js', 'src/tunnel.js', 'src/prayer.js', 'src/store.js', 'src/geo.js',
   'public/index.html', 'public/public.js', 'admin/index.html', 'admin/admin.js',
 ];
 
@@ -66,6 +66,8 @@ for (const f of FILES) {
   if (f === 'src/updater.js') for (const m of src.matchAll(/return '([^']+)'/g)) add(m[1], f);
   if (f === 'src/tunnel.js') for (const m of src.matchAll(/'(Program [^']+)'/g)) add(m[1], f);
   if (f === 'src/prayer.js') for (const m of src.matchAll(/label: '([^']+)'/g)) add(m[1], f);
+  // Data contoh instalasi baru (diterjemahkan oleh firstRunDefaults di main.js)
+  if (f === 'src/store.js') for (const m of src.matchAll(/^      (?:name|address|runningText): '([^']+)'/gm)) add(m[1], f);
 }
 for (const v of Object.values(I18N.PRAYER_ID)) add(v, 'src/i18n.js');
 for (const s of ['mati', 'memulai', 'menghubungkan', 'aktif', 'gagal']) add(s, 'src/tunnel.js'); // status tunnel

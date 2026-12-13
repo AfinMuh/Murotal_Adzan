@@ -144,3 +144,6 @@ body {
 [dir="rtl"] #clock, [dir="rtl"] .count, [dir="rtl"] .tile b, [dir="rtl"] #jCount, [dir="rtl"] .ph-count { direction: ltr; unicode-bidi: isolate; }
 @media (max-width: 760px) { [dir="rtl"] .clock { text-align: right; } }
 [dir="rtl"] .kas-grid b, [dir="rtl"] .kas-list .v { direction: ltr; unicode-bidi: isolate; }
+/* format 12 jam: AM/PM kecil sebaris */
+.tile b { white-space: nowrap; }
+.tile b .ap { display: inline; font-size: .42em; margin-inline-start: .2em; opacity: .8; font-weight: 600; }

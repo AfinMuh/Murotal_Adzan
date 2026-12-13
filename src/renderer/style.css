@@ -154,3 +154,6 @@ tr.today td { background: #1d3a31; }
 nav button.alert::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #e0574b; box-shadow: 0 0 0 3px #e0574b33; }
 .log.hist { max-height: 55vh; overflow: auto; }
 .log .w { color: #e6c96f; }
+/* hasil pencarian kota */
+.geo-list { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 10px; max-height: 220px; overflow: auto; }
+.geo-list .btn.geo { text-align: start; font-size: 13px; padding: 6px 10px; }
