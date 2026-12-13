@@ -1,5 +1,5 @@
 // Proses utama Electron: jendela pengaturan, tray, server publik, penjadwal, tunnel.
-const { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage, shell, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage, shell, powerSaveBlocker, powerMonitor, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -10,6 +10,8 @@ const { Tunnel } = require('./tunnel');
 const { Updater } = require('./updater');
 const { AdminServer, hashPin } = require('./admin');
 const QRCode = require('qrcode');
+const { EventLog } = require('./eventlog');
+const { Health } = require('./health');
 const { windowsFor } = require('./iqamah');
 const { timesFor, METHODS, ymd } = require('./prayer');
 
@@ -33,7 +35,9 @@ let tray = null;
 let store, scheduler, server, tunnel, updater;
 let playerBusy = false;
 let playerState = { title: '', top: 0, quiet: false, channels: {} };
-let admin;
+let admin, health, eventlog;
+let probeSeq = 0;
+const probeWaiters = new Map();
 let serverState = { port: 0, error: '' };
 let quitting = false;
 const ICON = path.join(__dirname, '..', 'assets', 'icon.png');
@@ -60,6 +64,22 @@ function createWindow() {
     },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  // Penjaga: bila tampilan (pemutar) crash atau macet, muat ulang otomatis.
+  let hangTimer = null;
+  win.webContents.on('render-process-gone', (_e, d) => {
+    if (quitting || d.reason === 'clean-exit') return;
+    if (health) health.noteCrash(`Tampilan aplikasi berhenti (${d.reason}) — dimuat ulang otomatis`);
+    setTimeout(() => { if (win && !win.isDestroyed()) win.reload(); }, 1500);
+  });
+  win.on('unresponsive', () => {
+    clearTimeout(hangTimer);
+    hangTimer = setTimeout(() => {
+      if (health) health.noteCrash('Tampilan aplikasi macet 30 detik — dimuat ulang otomatis');
+      try { win.webContents.forcefullyCrashRenderer(); } catch {}
+      win.reload();
+    }, 30000);
+  });
+  win.on('responsive', () => clearTimeout(hangTimer));
   win.on('close', (e) => {
     if (!quitting && store.get().settings.closeToTray) {
       e.preventDefault();
@@ -205,6 +225,18 @@ function registerIpc() {
     admin.apply();
     return { ok: true, settings: store.get().settings };
   });
+  ipcMain.handle('health:get', () => ({ report: health.report, clock: health.clock, audio: health.audio }));
+  ipcMain.handle('health:check', () => health.checkAll());
+  ipcMain.handle('health:log', (_e, limit) => eventlog.recent(Math.min(+limit || 300, 2000)));
+  ipcMain.handle('health:open', (_e, what) => {
+    if (process.platform !== 'win32') return false;
+    const uri = { clock: 'ms-settings:dateandtime', power: 'ms-settings:powersleep', sound: 'ms-settings:sound' }[what];
+    if (uri) shell.openExternal(uri);
+    return !!uri;
+  });
+  ipcMain.on('health:audio', (_e, a) => health && health.setAudio(a));
+  ipcMain.on('health:probeResult', (_e, id, res) => { const w = probeWaiters.get(id); if (w) { probeWaiters.delete(id); w(res); } });
+  ipcMain.on('log:add', (_e, level, msg) => eventlog && eventlog.add(level === 'err' ? 'err' : 'info', String(msg).slice(0, 500)));
   ipcMain.handle('admin:logoutAll', () => { admin.logoutAll(); return true; });
   ipcMain.handle('app:openExternal', (_e, url) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
@@ -259,18 +291,27 @@ function registerIpc() {
   });
 }
 
+// Jangan sampai error tak terduga memunculkan dialog/menghentikan aplikasi di PC tanpa penjaga.
+process.on('uncaughtException', (e) => { console.error(e); if (eventlog) eventlog.add('err', 'Kesalahan internal: ' + (e && e.message)); });
+process.on('unhandledRejection', (e) => { console.error(e); if (eventlog) eventlog.add('err', 'Kesalahan internal: ' + (e && e.message)); });
+
 app.on('second-instance', () => {
   if (win) { win.show(); win.focus(); }
 });
 
 app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
+  eventlog = new EventLog(app.getPath('userData'));
+  eventlog.add('info', `Aplikasi dimulai (versi ${app.getVersion()})`);
   tunnel = new Tunnel(() => send('status:changed'));
   registerIpc();
   createWindow();
   createTray();
   startServer();
-  scheduler = new Scheduler(store, (level, payload) => send('player:trigger', level, payload), (ph) => send('phase:changed', ph));
+  scheduler = new Scheduler(store, (level, payload) => {
+    eventlog.add('info', `Diputar otomatis: ${payload.title}`);
+    send('player:trigger', level, payload);
+  }, (ph) => send('phase:changed', ph));
   scheduler.start();
   admin = new AdminServer({
     store,
@@ -281,10 +322,42 @@ app.whenReady().then(() => {
     phase: () => scheduler.currentPhase(),
     endPhase: () => scheduler.endPhaseNow(),
     upcoming: () => scheduler.upcoming(24).slice(0, 6),
+    health: () => (health ? { level: health.report.level, items: health.report.items.filter((i) => i.level === 'err' || i.level === 'warn') } : null),
     notify: (key) => send('data:changed', key, store.get()[key]),
     onStatus: () => send('status:changed'),
   });
   admin.apply();
+  health = new Health({
+    store,
+    log: eventlog,
+    posterDir: () => path.join(path.dirname(store.file), 'posters'),
+    servers: () => ({ publicError: serverState.error, adminError: admin.info().error }),
+    upcomingBetween: (a, b) => scheduler.between(a, b),
+    // File adzan diuji di tampilan (Chromium) — pemutar yang sama yang nanti memutarnya.
+    probeMedia: (paths) => new Promise((resolve) => {
+      const id = ++probeSeq;
+      const t = setTimeout(() => { probeWaiters.delete(id); resolve({}); }, 30000);
+      probeWaiters.set(id, (r) => { clearTimeout(t); resolve(r || {}); });
+      send('health:probe', id, paths);
+    }),
+    onChange: (report, newProblem) => {
+      send('health:changed', report);
+      if (tray) tray.setToolTip(report.level === 'err' ? 'Suara Masjid — ⚠ perlu dicek' : 'Suara Masjid');
+      if (newProblem && !SELFTEST && Notification.isSupported()) {
+        const n = new Notification({ title: 'Suara Masjid: perlu dicek', body: report.items.filter((i) => i.level === 'err').map((i) => i.title).join('\n'), icon: ICON });
+        n.on('click', () => { win.show(); win.focus(); send('nav:tab', 'home'); });
+        n.show();
+      }
+    },
+  });
+  if (!SELFTEST) health.start();
+  let suspendedAt = 0;
+  powerMonitor.on('suspend', () => { suspendedAt = Date.now(); eventlog.add('warn', 'PC masuk mode tidur'); });
+  powerMonitor.on('resume', () => {
+    if (suspendedAt) health.noteSleep(suspendedAt, Date.now());
+    suspendedAt = 0;
+    setTimeout(() => health.checkAll(), 15000); // jaringan biasanya perlu beberapa detik setelah bangun
+  });
   updater = new Updater({
     app,
     store,

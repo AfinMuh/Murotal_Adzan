@@ -91,6 +91,11 @@
     $('#mToggle').textContent = m.active && !m.held ? '⏸ Jeda' : '▶ Murotal';
     $('#mNext').disabled = !m.active;
 
+    const hp = (S.health && S.health.items) || [];
+    $('#healthCard').hidden = !hp.length;
+    $('#healthCard').className = 'card health ' + ((S.health || {}).level || '');
+    $('#healthList').innerHTML = hp.map((i) => `<li><div class="grow"><b>${i.level === 'err' ? '✕' : '!'} ${esc(i.title)}</b><small>${esc(i.detail)}</small></div></li>`).join('');
+
     const ph = S.phase;
     $('#phaseCard').hidden = !ph;
     if (ph) {

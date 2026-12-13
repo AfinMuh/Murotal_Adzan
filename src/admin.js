@@ -193,6 +193,7 @@ class AdminServer {
         murotal: { count: data.murotal.playlist.length },
         schedules: (data.schedules || []).map((s) => ({ id: s.id, name: s.name, enabled: !!s.enabled })),
         kasEnabled: !!data.kas.enabled,
+        health: this.d.health ? this.d.health() : null,
       });
     }
 

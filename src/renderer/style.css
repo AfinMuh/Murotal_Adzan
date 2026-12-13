@@ -133,3 +133,17 @@ tr.today td { background: #1d3a31; }
 .item.poster img { width: 120px; height: 68px; object-fit: cover; border-radius: 6px; background: #000; flex-shrink: 0; }
 .item.poster .t input[type=text] { width: 100%; margin-bottom: 4px; }
 .item.poster .t small { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; white-space: normal; }
+
+/* Kesehatan sistem */
+.card.health.err { border-color: #c9574b; box-shadow: inset 4px 0 0 #c9574b; }
+.card.health.warn { border-color: #c9a43b; box-shadow: inset 4px 0 0 #c9a43b; }
+.card.health.ok { box-shadow: inset 4px 0 0 #2fa36b; }
+.hitem { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid #ffffff12; }
+.hitem:first-of-type { margin-top: 10px; }
+.hitem .hi { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+.hitem.err .hi { background: #c9574b; color: #fff; } .hitem.warn .hi { background: #c9a43b; color: #1a1a1a; } .hitem.info .hi { background: #3c5a50; color: #fff; }
+.hitem .t { flex: 1; min-width: 0; } .hitem .t small { display: block; color: var(--muted); white-space: normal; }
+.hoks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; color: #8fd0ab; font-size: 13px; }
+nav button.alert::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #e0574b; box-shadow: 0 0 0 3px #e0574b33; }
+.log.hist { max-height: 55vh; overflow: auto; }
+.log .w { color: #e6c96f; }

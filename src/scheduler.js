@@ -140,11 +140,17 @@ class Scheduler {
 
   /** Daftar kejadian berikutnya (untuk ditampilkan di beranda). */
   upcoming(hours = 36) {
+    return this.between(Date.now(), Date.now() + hours * 3600000);
+  }
+
+  /** Semua kejadian (adzan, bel iqamah, jadwal) dari fromMs s/d toMs. */
+  between(fromMs, toMs) {
     const data = this.store.get();
-    const now = new Date();
-    const end = now.getTime() + hours * 3600000;
+    const now = new Date(fromMs);
+    const end = toMs;
     const out = [];
-    for (let i = 0; i < 3; i++) {
+    const days = Math.min(14, Math.ceil((toMs - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000) + 1);
+    for (let i = 0; i < days; i++) {
       const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
       const pt = timesFor(data.location, d);
       for (const p of PRAYERS) {

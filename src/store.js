@@ -68,6 +68,8 @@ function defaults() {
     khotbah: {}, // { 'YYYY-MM-DD': {khatib, imam, muadzin, tema, catatan} }
     settings: {
       publicPort: 8787,
+      audioDeviceId: '', // '' = speaker bawaan sistem
+      audioDeviceLabel: '',
       adminEnabled: false, // panel admin lewat HP (jaringan lokal saja)
       adminPort: 8788,
       adminPin: null, // {salt, hash} — tidak pernah disimpan dalam bentuk asli

@@ -11,6 +11,13 @@ contextBridge.exposeInMainWorld('api', {
   getPhase: () => ipcRenderer.invoke('phase:get'),
   endPhase: () => ipcRenderer.invoke('phase:end'),
   iqamahWindows: (start, days) => ipcRenderer.invoke('iqamah:windows', start, days),
+  healthGet: () => ipcRenderer.invoke('health:get'),
+  healthCheck: () => ipcRenderer.invoke('health:check'),
+  healthLog: (limit) => ipcRenderer.invoke('health:log', limit),
+  healthOpen: (what) => ipcRenderer.invoke('health:open', what),
+  reportAudio: (a) => ipcRenderer.send('health:audio', a),
+  probeResult: (id, res) => ipcRenderer.send('health:probeResult', id, res),
+  logEvent: (level, msg) => ipcRenderer.send('log:add', level, msg),
   adminQr: (url) => ipcRenderer.invoke('admin:qr', url),
   adminSetPin: (pin) => ipcRenderer.invoke('admin:setPin', pin),
   adminLogoutAll: () => ipcRenderer.invoke('admin:logoutAll'),
@@ -29,7 +36,7 @@ contextBridge.exposeInMainWorld('api', {
   reportPlayer: (state) => ipcRenderer.send('player:state', state),
   pathForFile: (file) => webUtils.getPathForFile(file),
   on: (channel, fn) => {
-    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed', 'phase:changed', 'admin:control', 'data:changed'];
+    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed', 'phase:changed', 'admin:control', 'data:changed', 'health:changed', 'health:probe', 'nav:tab'];
     if (allowed.includes(channel)) ipcRenderer.on(channel, (_e, ...args) => fn(...args));
   },
 });

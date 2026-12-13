@@ -10,6 +10,20 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 
 **Jeda iqamah & mode sholat**: setelah adzan, murotal & jadwal ditahan sampai sholat selesai, lalu dilanjutkan otomatis. Jadwal yang jatuh di dalam jeda ditunda. Menit adzan→iqamah dan lama sholat diatur per waktu (Jumat: adzan→khotbah→iqamah). Ada bel iqamah opsional, dan tombol "Akhiri jeda" kalau sholat selesai lebih cepat.
 
+**Keandalan**:
+- Kartu *Kesehatan sistem* di Beranda. Pemeriksaan berjalan saat aplikasi dibuka, tiap 6 jam, dan setelah PC bangun dari tidur. Yang dicek:
+  - file adzan hilang atau rusak (dicoba diputar sungguhan)
+  - file murotal/jadwal/poster yang hilang
+  - jam PC dibanding jam internet (NTP)
+  - speaker pilihan terlepas
+  - PC sempat tidur, beserta adzan yang terlewat
+  - server mati
+  - disk hampir penuh
+- Masalah baru memunculkan notifikasi Windows dan juga tampil di panel HP.
+- Pilih speaker/output suara di Pengaturan, dilengkapi tombol tes. Bila speaker itu dicabut, suara otomatis pindah ke speaker bawaan.
+- *Riwayat* kejadian tersimpan di disk (`riwayat.log` di folder data): adzan/jadwal yang diputar, file gagal, tidur/bangun, crash.
+- Bila tampilan aplikasi crash atau macet, aplikasi memuat ulang sendiri.
+
 **Panel admin lewat HP**: Pengaturan → Panel admin lewat HP → buat PIN (6–12 angka) lalu pindai kode QR dengan HP yang tersambung ke Wi-Fi masjid. Dari HP pengurus bisa memutar/menjeda murotal, menghentikan suara, mengakhiri jeda sholat, menyalakan/mematikan & memutar jadwal, mengubah teks berjalan, mengisi jadwal khotbah, mencatat kas, dan mengunggah poster dari galeri/kamera. Panel berjalan di port 8788, hanya menerima jaringan lokal/Tailscale (tidak lewat URL publik internet), dan terkunci 5 menit setelah 5 kali salah PIN.
 
 **Slide poster & kas masjid**: layar publik bergantian menampilkan jadwal → laporan kas (pekanan Jumat–Kamis atau bulanan) → poster (gambar dengan rentang tanggal tampil). Slide berhenti beberapa menit menjelang adzan. Kas dicatat di menu Kas Masjid dan bisa diekspor ke CSV.

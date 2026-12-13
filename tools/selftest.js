@@ -133,6 +133,38 @@ module.exports = async function selftest(win, store) {
   check('Data dari HP langsung masuk ke aplikasi', dk === 4 && store.get().kas.items.length === 4, { renderer: dk });
   await js('player.stopAll()');
 
+  // 6d. Keandalan: speaker, file adzan rusak/hilang, jam, riwayat
+  const devs = await js(`navigator.mediaDevices.enumerateDevices().then((d) => d.filter((x) => x.kind === 'audiooutput').map((x) => x.label))`);
+  console.log('Perangkat suara:', JSON.stringify(devs));
+  check('Daftar speaker terbaca (dengan nama)', devs.length > 0 && devs.some((l) => l), devs);
+  const realDev = await js(`navigator.mediaDevices.enumerateDevices().then((d) => d.find((x) => x.kind === 'audiooutput' && !['default','communications'].includes(x.deviceId))).then((x) => ({ deviceId: x.deviceId, label: x.label }))`);
+  await js(`(async () => { D.settings = { ...D.settings, audioDeviceId: ${JSON.stringify(realDev.deviceId)}, audioDeviceLabel: ${JSON.stringify(realDev.label)} }; await save('settings'); await applyAudioDevice(); })()`);
+  check('Speaker pilihan dipakai pemutar', (await js(`[1,2,3].every((l) => document.getElementById('v' + l).sinkId === ${JSON.stringify(realDev.deviceId)})`)), realDev.label);
+  await js(`(async () => { D.settings = { ...D.settings, audioDeviceId: 'tidak-ada', audioDeviceLabel: 'Amplifier Masjid' }; await save('settings'); await applyAudioDevice(); })()`);
+  await sleep(300);
+  const hs = await js('api.healthGet()');
+  check('Speaker terlepas: pindah ke bawaan + peringatan', (await js(`document.getElementById('v1').sinkId`)) === '' && hs.report.items.some((i) => i.title === 'Speaker pilihan tidak ditemukan'), hs.report.items.map((i) => i.title));
+  await js(`(async () => { D.settings = { ...D.settings, audioDeviceId: '', audioDeviceLabel: '' }; await save('settings'); await applyAudioDevice(); })()`);
+  const rusak = path.join(path.dirname(store.file), 'adzan-rusak.mp3');
+  fs.writeFileSync(rusak, 'ini bukan audio');
+  const ad = store.get().adzan;
+  ad.prayers.isha = { ...ad.prayers.isha, enabled: true, file: rusak };
+  ad.prayers.maghrib = { ...ad.prayers.maghrib, enabled: true, file: path.join(media, 'tidak-ada.mp3') };
+  store.set('adzan', ad);
+  win.webContents.send('data:changed', 'adzan', ad);
+  const rep = await js('api.healthCheck()');
+  console.log('Kesehatan:', rep.items.map((i) => i.level + ':' + i.title).join(' | '));
+  const it = (t) => rep.items.find((i) => i.title === t) || {};
+  check('File adzan hilang terdeteksi', /Maghrib \(file hilang\)/.test(it('Adzan tidak akan berbunyi').detail), it('Adzan tidak akan berbunyi'));
+  check('File adzan rusak terdeteksi (bukan yang sehat)', /Isya/.test(it('File adzan tidak bisa diputar').detail) && !/adzan video/.test(it('File adzan tidak bisa diputar').detail), it('File adzan tidak bisa diputar'));
+  check('Jam PC dicek ke internet', ['Jam PC', 'Jam PC melenceng', 'Jam PC belum bisa dicek'].some((t) => it(t).title), rep.items.map((i) => i.title));
+  check('Speaker dilaporkan', !!it('Speaker').title, rep.items.map((i) => i.title));
+  const hist = await js('api.healthLog(50)');
+  check('Riwayat menyimpan adzan/pemeriksaan', hist.some((h) => /Pemeriksaan/.test(h.msg)), hist.slice(0, 5));
+  await js(`document.querySelector('[data-tab="home"]').click()`);
+  await sleep(700);
+  check('Tanda merah di menu Beranda', await js(`document.querySelector('#nav button[data-tab="home"]').classList.contains('alert')`));
+
   // 7. Tangkapan layar setiap menu
   win.webContents.send('phase:changed', fakePhase('iqamah'));
   const tabs = ['home', 'murotal', 'jadwal', 'adzan', 'khotbah', 'publik', 'setelan', 'iqamah', 'kas'];
@@ -153,6 +185,15 @@ module.exports = async function selftest(win, store) {
   fs.writeFileSync(path.join(out, '8-edit-jadwal.png'), (await win.webContents.capturePage()).toPNG());
   await js('closeModal(); player.stopAll()');
 
+  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
+  // 8. Penjaga: tampilan crash → dimuat ulang otomatis
+  win.webContents.forcefullyCrashRenderer();
+  await sleep(6000);
+  let alive = false;
+  try { alive = (await js('typeof player.state === "function" && !!D')) === true; } catch {}
+  check('Setelah crash, tampilan pulih sendiri', alive);
+  const hl = await js('api.healthLog(20)').catch(() => []);
+  check('Crash tercatat di riwayat', hl.some((h) => /dimuat ulang otomatis/.test(h.msg)), hl.slice(0, 3));
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
   return results;
 };

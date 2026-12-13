@@ -34,7 +34,7 @@ function log(msg, isErr) {
   logs.unshift({ t: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, msg, isErr });
   logs.length = Math.min(logs.length, 100);
   if (currentTab === 'home') renderLog();
-  if (isErr) toast(msg);
+  if (isErr) { toast(msg); api.logEvent('err', msg); }
 }
 
 /** Ikat semua input ber-atribut data-k ke D; simpan otomatis saat berubah. */
@@ -268,6 +268,7 @@ function renderHome() {
     <h2>${esc(D.mosque.name)}</h2>
     <p class="hint">${esc(D.location.city)} · ${METHODS[D.location.method] || ''}</p>
     <div class="card" style="margin-bottom:16px">${today ? prayerStrip(today) : ''}</div>
+    <div class="card health ${HEALTH.level}" id="healthCard" style="margin-bottom:16px">${healthCard()}</div>
     <div class="grid">
       <div class="card">
         <h3>Murotal (level 1)</h3>
@@ -301,6 +302,7 @@ function renderHome() {
   $('#hStop').onclick = () => player.stop(1);
   renderUpcoming();
   renderLog();
+  bindHealthCard();
 }
 async function renderUpcoming() {
   STATUS = await api.status();
@@ -324,6 +326,155 @@ document.addEventListener('click', (e) => {
   const o = e.target.closest('[data-open]');
   if (o) api.openExternal(o.dataset.open);
 });
+
+// ---------------- KEANDALAN ----------------
+let HEALTH = { level: 'ok', items: [], checkedAt: 0 };
+const H_ICON = { ok: '✓', warn: '!', err: '✕', info: 'i' };
+const FIX = {
+  adzan: ['Buka Adzan', () => goTab('adzan')], iqamah: ['Buka Iqamah', () => goTab('iqamah')], murotal: ['Buka Murotal', () => goTab('murotal')],
+  jadwal: ['Buka Jadwal', () => goTab('jadwal')], publik: ['Buka Layar Publik', () => goTab('publik')], setelan: ['Buka Pengaturan', () => goTab('setelan')],
+  clock: ['Atur jam Windows', () => api.healthOpen('clock').then((ok) => ok || toast('Aktifkan sinkronisasi waktu otomatis: sudo timedatectl set-ntp true'))],
+  power: ['Atur mode tidur', () => api.healthOpen('power').then((ok) => ok || toast('Matikan suspend otomatis di pengaturan daya.'))],
+};
+function goTab(t) { const b = $(`#nav button[data-tab="${t}"]`); if (b) b.click(); }
+function healthCard() {
+  const H = HEALTH;
+  const head = H.level === 'err' ? 'Ada masalah yang perlu dicek' : H.level === 'warn' ? 'Berjalan, ada yang perlu diperhatikan' : 'Semua baik';
+  const when = H.checkedAt ? new Date(H.checkedAt).toLocaleString('id-ID', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) : 'belum';
+  const shown = H.items.filter((i) => i.level !== 'ok');
+  const oks = H.items.filter((i) => i.level === 'ok');
+  return `
+    <div class="row" style="margin:0"><h3 style="margin:0;flex:1">Kesehatan sistem — ${head}</h3>
+      <span class="hint" style="margin:0">Diperiksa: ${esc(when)}</span>
+      <button class="btn small" id="hCheck">Periksa sekarang</button><button class="btn small" id="hLog">Riwayat…</button></div>
+    ${shown.map((i) => `<div class="hitem ${i.level}"><span class="hi">${H_ICON[i.level]}</span><div class="t"><b>${esc(i.title)}</b><small>${esc(i.detail)}</small></div>
+      ${FIX[i.fix] ? `<button class="btn small" data-fix="${i.fix}">${FIX[i.fix][0]}</button>` : ''}</div>`).join('')}
+    ${oks.length ? `<div class="hoks">${oks.map((i) => `<span title="${esc(i.detail)}">✓ ${esc(i.title)}</span>`).join('')}</div>` : ''}`;
+}
+function bindHealthCard() {
+  const el = $('#healthCard');
+  if (!el) return;
+  $('#hCheck').onclick = async () => {
+    $('#hCheck').disabled = true; $('#hCheck').textContent = 'Memeriksa…';
+    await api.healthCheck();
+  };
+  $('#hLog').onclick = showHistory;
+  $$('[data-fix]', el).forEach((b) => (b.onclick = FIX[b.dataset.fix][1]));
+}
+function setHealth(r) {
+  if (!r) return;
+  HEALTH = r;
+  const nb = $('#nav button[data-tab="home"]');
+  nb.classList.toggle('alert', r.level === 'err');
+  const el = $('#healthCard');
+  if (el) { el.className = `card health ${r.level}`; el.innerHTML = healthCard(); bindHealthCard(); }
+}
+api.on('health:changed', setHealth);
+api.on('nav:tab', goTab);
+async function showHistory() {
+  const rows = await api.healthLog(400);
+  const fmt = (t) => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  openModal(`
+    <h2>Riwayat kejadian</h2>
+    <p class="hint">Adzan & jadwal yang diputar, file gagal, PC tidur, jam melenceng, dll. Tersimpan walau aplikasi ditutup.</p>
+    <div class="row"><label><input type="checkbox" id="histErr" /> Hanya masalah</label></div>
+    <div class="log hist" id="histBox"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="histClose">Tutup</button></div>`, () => {
+    const draw = () => {
+      const only = $('#histErr').checked;
+      $('#histBox').innerHTML = rows.filter((r) => !only || r.level !== 'info').map((r) => `<div class="${r.level === 'err' ? 'e' : r.level === 'warn' ? 'w' : ''}">${fmt(r.t)} — ${esc(r.msg)}</div>`).join('') || '<p class="hint">Kosong.</p>';
+    };
+    $('#histErr').onchange = draw;
+    $('#histClose').onclick = closeModal;
+    draw();
+  });
+}
+
+// Uji apakah file benar-benar bisa diputar (bukan sekadar ada): muat metadata di pemutar Chromium.
+api.on('health:probe', async (id, paths) => {
+  const res = {};
+  for (const p of paths) {
+    res[p] = await new Promise((resolve) => {
+      const a = document.createElement('video');
+      a.preload = 'metadata';
+      a.muted = true;
+      const end = (v) => { clearTimeout(t); a.removeAttribute('src'); a.load(); resolve(v); };
+      const t = setTimeout(() => end('tidak merespons'), 10000);
+      a.onloadedmetadata = () => end(a.duration > 0.3 ? '' : 'durasi kosong');
+      a.onerror = () => end(a.error && a.error.code === 4 ? 'format tidak didukung / file rusak' : 'tidak bisa dibuka');
+      a.src = toFileUrl(p);
+    });
+  }
+  api.probeResult(id, res);
+});
+
+// ---- Speaker (perangkat output suara) ----
+let AUDIO_DEVICES = [];
+async function listOutputs() {
+  try {
+    return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput');
+  } catch { return []; }
+}
+async function applyAudioDevice() {
+  AUDIO_DEVICES = await listOutputs();
+  const S = D.settings;
+  let sink = '', found = true, label = S.audioDeviceLabel || '';
+  if (S.audioDeviceId) {
+    const dev = AUDIO_DEVICES.find((d) => d.deviceId === S.audioDeviceId) || AUDIO_DEVICES.find((d) => label && d.label === label);
+    if (dev) { sink = dev.deviceId; label = dev.label || label; } else found = false;
+  }
+  for (const l of [1, 2, 3]) {
+    const v = $(`#v${l}`);
+    if (v.setSinkId && v.sinkId !== sink) await v.setSinkId(sink).catch((e) => log('Gagal memilih speaker: ' + e.message, true));
+  }
+  api.reportAudio({ selected: S.audioDeviceId, label, found, count: AUDIO_DEVICES.filter((d) => !['default', 'communications'].includes(d.deviceId)).length });
+}
+if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => setTimeout(async () => {
+  await applyAudioDevice();
+  if (currentTab === 'setelan') renderSetelan();
+}, 800));
+function beepUrl() {
+  // Nada uji 1 detik (880 Hz lalu 660 Hz), dibuat di memori.
+  const rate = 22050, n = rate, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const f = i < n / 2 ? 880 : 660, env = Math.min(1, i / 400, (n - i) / 400, Math.abs(i - n / 2) / 300 + 0.0);
+    v.setInt16(44 + i * 2, Math.sin((2 * Math.PI * f * i) / rate) * 0.5 * env * 32767, true);
+  }
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+async function testSpeaker(deviceId) {
+  const a = new Audio(beepUrl());
+  if (deviceId && a.setSinkId) await a.setSinkId(deviceId).catch(() => {});
+  await a.play().catch((e) => toast('Gagal memutar nada uji: ' + e.message));
+}
+function speakerCard() {
+  const S = D.settings;
+  const opts = AUDIO_DEVICES.filter((d) => !['default', 'communications'].includes(d.deviceId));
+  const missing = S.audioDeviceId && !AUDIO_DEVICES.some((d) => d.deviceId === S.audioDeviceId || (S.audioDeviceLabel && d.label === S.audioDeviceLabel));
+  return `
+    <h3>Speaker / output suara</h3>
+    <p class="hint">Pilih ke mana murotal, jadwal, dan adzan dikeluarkan (mis. amplifier masjid lewat USB/HDMI). Bila speaker pilihan terlepas, suara otomatis pindah ke speaker bawaan dan muncul peringatan.</p>
+    <div class="row"><select id="spSel" style="flex:1">
+      <option value="">Speaker bawaan sistem</option>
+      ${opts.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === S.audioDeviceId ? 'selected' : ''}>${esc(d.label || 'Perangkat suara ' + (i + 1))}</option>`).join('')}
+      ${missing ? `<option value="${esc(S.audioDeviceId)}" selected>${esc(S.audioDeviceLabel || 'Speaker pilihan')} — tidak tersambung</option>` : ''}
+    </select><button class="btn" id="spTest">🔊 Tes suara</button></div>
+    ${missing ? '<p class="err">Speaker pilihan tidak tersambung — suara keluar dari speaker bawaan.</p>' : ''}`;
+}
+function bindSpeakerCard() {
+  $('#spSel').onchange = async (e) => {
+    const dev = AUDIO_DEVICES.find((d) => d.deviceId === e.target.value);
+    D.settings = { ...D.settings, audioDeviceId: e.target.value, audioDeviceLabel: dev ? dev.label : '' };
+    await save('settings');
+    await applyAudioDevice();
+    toast(dev ? `Suara dikeluarkan ke: ${dev.label}` : 'Memakai speaker bawaan.');
+    renderSetelan();
+  };
+  $('#spTest').onclick = () => testSpeaker($('#spSel').value);
+}
 
 // ---------------- MUROTAL ----------------
 async function addMurotalPaths(paths) {
@@ -952,6 +1103,7 @@ async function renderSetelan() {
         ${STATUS.serverError ? `<p class="err">${esc(STATUS.serverError)}</p>` : ''}
         <p class="hint">Agar perangkat lain bisa membuka layar publik, izinkan aplikasi di firewall saat Windows menanyakannya.</p>
       </div>
+      <div class="card" id="speakerCard">${speakerCard()}</div>
       <div class="card" id="adminCard">${adminCard(STATUS.admin)}</div>
       <div class="card" id="updCard">${updateCard(U)}</div>
       <div class="card">
@@ -969,6 +1121,7 @@ async function renderSetelan() {
     </div>`;
   bindInputs(el, (k) => { if (['settings.publicPort', 'settings.adminEnabled', 'settings.adminPort'].includes(k)) setTimeout(renderSetelan, 500); });
   bindAdminCard();
+  bindSpeakerCard();
   bindUpdateButtons();
   $('#expData').onclick = async () => { const f = await api.exportData(); if (f) toast('Tersimpan: ' + f); };
   $('#impData').onclick = async () => {
@@ -1011,6 +1164,9 @@ api.on('update:changed', (u) => {
   render();
   renderNowbar(player.state());
   log('Aplikasi dimulai');
+  await applyAudioDevice();
+  const h = await api.healthGet();
+  if (h.report.at) setHealth(h.report);
   setPhase(await api.getPhase());
   if (D.murotal.autoStart && D.murotal.playlist.length) playMurotal();
 })();

@@ -106,3 +106,6 @@ main { padding: 12px 12px calc(90px + env(safe-area-inset-bottom)); max-width: 6
 .toast.bad { background: #4a1e1a; border-color: var(--red); }
 .poster .dates label { min-width: 0; }
 .poster .dates input { min-width: 0; width: 100%; }
+.card.health { border-color: #c9a43b; background: #3a3216aa; }
+.card.health.err { border-color: var(--red); background: #3e1c18aa; }
+.card.health h2 { color: #ffd59a; }
