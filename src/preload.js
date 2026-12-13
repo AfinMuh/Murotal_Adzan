@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld('api', {
   getPhase: () => ipcRenderer.invoke('phase:get'),
   endPhase: () => ipcRenderer.invoke('phase:end'),
   iqamahWindows: (start, days) => ipcRenderer.invoke('iqamah:windows', start, days),
+  adminQr: (url) => ipcRenderer.invoke('admin:qr', url),
+  adminSetPin: (pin) => ipcRenderer.invoke('admin:setPin', pin),
+  adminLogoutAll: () => ipcRenderer.invoke('admin:logoutAll'),
   posterDir: () => ipcRenderer.invoke('posters:dir'),
   addPosters: () => ipcRenderer.invoke('posters:add'),
   removePoster: (file) => ipcRenderer.invoke('posters:remove', file),
@@ -26,7 +29,7 @@ contextBridge.exposeInMainWorld('api', {
   reportPlayer: (state) => ipcRenderer.send('player:state', state),
   pathForFile: (file) => webUtils.getPathForFile(file),
   on: (channel, fn) => {
-    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed', 'phase:changed'];
+    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed', 'phase:changed', 'admin:control', 'data:changed'];
     if (allowed.includes(channel)) ipcRenderer.on(channel, (_e, ...args) => fn(...args));
   },
 });

@@ -110,6 +110,29 @@ module.exports = async function selftest(win, store) {
   s = await state();
   check('Jeda selesai: murotal lanjut dari posisi terakhir', s.top === 1 && s.channels[1].playing && s.channels[1].current >= posBefore, { posBefore, now: s.channels[1].current });
 
+  // 6c. Panel admin HP: buat PIN dari aplikasi, aktif, login, kendalikan pemutar
+  await js(`api.adminSetPin('482913').then(async (r) => { D.settings = r.settings; D.settings.adminEnabled = true; await save('settings'); })`);
+  await sleep(800);
+  const AB = 'http://127.0.0.1:' + (store.get().settings.adminPort || 8788);
+  const H = { 'X-Suara-Masjid': '1', 'Content-Type': 'application/json' };
+  let ar = await fetch(AB + '/api/state').catch((e) => ({ status: e.message }));
+  check('Panel admin aktif & butuh login', ar.status === 401, { status: ar.status });
+  ar = await fetch(AB + '/api/login', { method: 'POST', headers: H, body: JSON.stringify({ pin: '482913' }) });
+  const ck = (ar.headers.get('set-cookie') || '').split(';')[0];
+  check('Login PIN dari aplikasi', ar.status === 200 && ck, { status: ar.status });
+  await js('player.stopAll()');
+  await fetch(AB + '/api/control', { method: 'POST', headers: { ...H, cookie: ck }, body: JSON.stringify({ cmd: 'murotal-toggle' }) });
+  await sleep(2500);
+  s = await state();
+  check('Tombol murotal di HP memutar murotal di PC', s.channels[1].active && s.top === 1, s.channels[1]);
+  ar = await (await fetch(AB + '/api/state', { headers: { cookie: ck } })).json();
+  check('HP melihat status pemutar PC', /Murotal/.test(ar.player.title), ar.player);
+  await fetch(AB + '/api/kas', { method: 'POST', headers: { ...H, cookie: ck }, body: JSON.stringify({ date: '2026-12-12', desc: 'Dari HP', type: 'in', amount: 50000 }) });
+  await sleep(300);
+  const dk = await js('D.kas.items.length');
+  check('Data dari HP langsung masuk ke aplikasi', dk === 4 && store.get().kas.items.length === 4, { renderer: dk });
+  await js('player.stopAll()');
+
   // 7. Tangkapan layar setiap menu
   win.webContents.send('phase:changed', fakePhase('iqamah'));
   const tabs = ['home', 'murotal', 'jadwal', 'adzan', 'khotbah', 'publik', 'setelan', 'iqamah', 'kas'];

@@ -8,6 +8,8 @@ const { Scheduler } = require('./scheduler');
 const { createPublicServer, lanAddresses } = require('./server');
 const { Tunnel } = require('./tunnel');
 const { Updater } = require('./updater');
+const { AdminServer, hashPin } = require('./admin');
+const QRCode = require('qrcode');
 const { windowsFor } = require('./iqamah');
 const { timesFor, METHODS, ymd } = require('./prayer');
 
@@ -30,6 +32,8 @@ let win = null;
 let tray = null;
 let store, scheduler, server, tunnel, updater;
 let playerBusy = false;
+let playerState = { title: '', top: 0, quiet: false, channels: {} };
+let admin;
 let serverState = { port: 0, error: '' };
 let quitting = false;
 const ICON = path.join(__dirname, '..', 'assets', 'icon.png');
@@ -116,8 +120,10 @@ function registerIpc() {
   ipcMain.handle('data:get', () => store.get());
   ipcMain.handle('data:set', (_e, key, value) => {
     const before = store.get().settings;
+    if (key === 'settings') value = { ...value, adminPin: before.adminPin }; // PIN hanya diubah lewat admin:setPin
     store.set(key, value);
     if (key === 'settings') {
+      if (before.adminEnabled !== value.adminEnabled || +before.adminPort !== +value.adminPort) admin.apply();
       if (+before.publicPort !== +value.publicPort) startServer();
       if (before.tunnelEnabled !== value.tunnelEnabled || before.cloudflaredPath !== value.cloudflaredPath) {
         if (value.tunnelEnabled) tunnel.start(serverState.port, value.cloudflaredPath); else { tunnel.stop(); send('status:changed'); }
@@ -152,6 +158,8 @@ function registerIpc() {
     if (+before.publicPort !== +after.publicPort) startServer();
     if (before.autoLaunch !== after.autoLaunch) applyAutoLaunch(after.autoLaunch);
     if (after.tunnelEnabled) tunnel.start(serverState.port, after.cloudflaredPath); else tunnel.stop();
+    admin.logoutAll();
+    admin.apply();
     return { ok: true, file: r.filePaths[0] };
   });
   ipcMain.handle('files:pick', async (_e, opts = {}) => {
@@ -186,7 +194,18 @@ function registerIpc() {
     upcoming: scheduler.upcoming(36).slice(0, 8),
     dataFile: store.file,
     today: ymd(new Date()),
+    admin: { ...admin.info(), hasPin: !!(store.get().settings.adminPin || {}).hash, lan: admin.info().running ? lanAddresses(admin.port) : [] },
   }));
+  ipcMain.handle('admin:qr', (_e, url) => QRCode.toDataURL(String(url), { margin: 1, width: 220 }));
+  ipcMain.handle('admin:setPin', (_e, pin) => {
+    pin = String(pin || '');
+    if (!/^\d{6,12}$/.test(pin)) return { ok: false, error: 'PIN harus 6–12 angka.' };
+    store.set('settings', { ...store.get().settings, adminPin: hashPin(pin) });
+    admin.logoutAll(); // HP yang sudah login harus login ulang dengan PIN baru
+    admin.apply();
+    return { ok: true, settings: store.get().settings };
+  });
+  ipcMain.handle('admin:logoutAll', () => { admin.logoutAll(); return true; });
   ipcMain.handle('app:openExternal', (_e, url) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
   });
@@ -235,6 +254,7 @@ function registerIpc() {
   ipcMain.handle('update:install', () => updater.install());
   ipcMain.on('player:state', (_e, state) => {
     playerBusy = !!(state && state.title);
+    if (state) playerState = state;
     if (tray) tray.setToolTip(state && state.title ? `Suara Masjid — ${state.title}` : 'Suara Masjid');
   });
 }
@@ -252,6 +272,19 @@ app.whenReady().then(() => {
   startServer();
   scheduler = new Scheduler(store, (level, payload) => send('player:trigger', level, payload), (ph) => send('phase:changed', ph));
   scheduler.start();
+  admin = new AdminServer({
+    store,
+    version: app.getVersion(),
+    posterDir: () => path.join(path.dirname(store.file), 'posters'),
+    control: (c) => send('admin:control', c),
+    playerState: () => playerState,
+    phase: () => scheduler.currentPhase(),
+    endPhase: () => scheduler.endPhaseNow(),
+    upcoming: () => scheduler.upcoming(24).slice(0, 6),
+    notify: (key) => send('data:changed', key, store.get()[key]),
+    onStatus: () => send('status:changed'),
+  });
+  admin.apply();
   updater = new Updater({
     app,
     store,

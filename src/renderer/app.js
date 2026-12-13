@@ -76,7 +76,11 @@ function renderNowbar(s) {
     return `<span class="lane l${l} ${c.active ? 'active' : ''} ${l === s.top ? 'top' : ''} ${s.quiet && l < 3 && c.active ? 'quiet' : ''}">${LEVEL_NAME[l]}: ${st}</span>`;
   }).join('');
   [1, 2, 3].forEach((l) => $(`#v${l}`).classList.toggle('show', l === s.top && s.channels[l].hasVideo));
-  if (s.title !== lastReported) { lastReported = s.title; api.reportPlayer({ title: s.title }); }
+  const rep = JSON.stringify({ title: s.title, top: s.top, quiet: s.quiet, channels: Object.fromEntries([1, 2, 3].map((l) => {
+    const c = s.channels[l];
+    return [l, { active: c.active, held: c.held, title: c.title, item: c.item, idx: c.idx, count: c.count }];
+  })) });
+  if (rep !== lastReported) { lastReported = rep; api.reportPlayer(JSON.parse(rep)); }
   if (currentTab === 'murotal') markPlaying();
 }
 $('#nowProg').parentElement.addEventListener('click', (e) => {
@@ -89,6 +93,23 @@ $('#stopAll').onclick = () => player.stopAll();
 
 api.on('player:trigger', (level, payload) => player.trigger(level, payload));
 api.on('player:stopAll', () => player.stopAll());
+// Perintah dari panel admin HP
+api.on('admin:control', (c) => {
+  switch (c.cmd) {
+    case 'trigger': player.trigger(c.level, c.payload); break;
+    case 'murotal-play': playMurotal(0); break;
+    case 'murotal-toggle': if (player.state().channels[1].active) player.togglePause(1); else playMurotal(0); break;
+    case 'murotal-next': player.next(1); break;
+    case 'stop': if ([1, 2, 3].includes(c.level)) player.stop(c.level); break;
+    case 'stop-all': player.stopAll(); break;
+  }
+});
+// Data diubah dari panel admin HP: perbarui salinan di sini agar tidak tertimpa
+const TAB_KEYS = { kas: ['kas'], publik: ['slides', 'mosque'], khotbah: ['khotbah'], jadwal: ['schedules'], home: ['schedules', 'mosque'] };
+api.on('data:changed', (key, value) => {
+  D[key] = value;
+  if ((TAB_KEYS[currentTab] || []).includes(key) && $('#modal').hidden && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) render();
+});
 api.on('status:changed', async () => { STATUS = await api.status(); if (['home', 'publik', 'setelan'].includes(currentTab)) render(); });
 
 function murotalOpts() {
@@ -509,6 +530,7 @@ function editSchedule(index) {
   $('#modal').hidden = false;
 }
 function closeModal() { $('#modal').hidden = true; $('#modalBox').innerHTML = ''; }
+function openModal(html, after) { $('#modalBox').innerHTML = html; $('#modal').hidden = false; if (after) after(); }
 $('#modal').addEventListener('mousedown', (e) => { if (e.target.id === 'modal') closeModal(); });
 
 // ---------------- ADZAN ----------------
@@ -839,6 +861,60 @@ async function renderKas() {
   };
 }
 
+// ---------------- PANEL ADMIN HP ----------------
+function adminUrl(a) {
+  const urls = (a.lan || []).filter((u) => !/localhost|127\.0\.0\.1/.test(u));
+  return urls.find((u) => /\/\/192\.168\./.test(u)) || urls.find((u) => /\/\/(10|172)\./.test(u)) || urls[0] || '';
+}
+function adminCard(a) {
+  const main = adminUrl(a);
+  return `
+    <h3>Panel admin lewat HP</h3>
+    <p class="hint">Pengurus bisa mengatur murotal, jadwal, khotbah, kas, dan poster dari HP — hanya dari Wi-Fi/jaringan masjid (bukan lewat internet).</p>
+    <div class="row"><label>PIN</label><b class="${a.hasPin ? 'ok' : 'err'}">${a.hasPin ? 'sudah diatur' : 'belum diatur'}</b>
+      <button class="btn small" id="setPin">${a.hasPin ? 'Ganti PIN…' : 'Buat PIN…'}</button></div>
+    <div class="row"><input type="checkbox" id="ad0" data-k="settings.adminEnabled" ${a.hasPin ? '' : 'disabled'} /><label for="ad0">Aktifkan panel admin</label></div>
+    <div class="row"><label>Port</label><input type="number" min="1024" max="65535" data-k="settings.adminPort" style="width:100px" /></div>
+    ${a.error ? `<p class="err">${esc(a.error)}</p>` : ''}
+    ${a.running && main ? `
+      <div class="row" style="align-items:flex-start;gap:14px;margin-top:8px">
+        <img id="adminQr" alt="QR" style="width:150px;height:150px;border-radius:8px;background:#fff" />
+        <div><p class="hint" style="margin-top:0">Pindai dengan kamera HP (HP harus tersambung ke Wi-Fi yang sama):</p>
+          <div class="url">${esc(main)}</div>
+          ${(a.lan || []).filter((u) => u !== main && !/localhost/.test(u)).map((u) => `<div class="hint" style="margin:4px 0 0">${esc(u)}</div>`).join('')}
+          <p class="hint">${a.sessions} HP sedang masuk. <button class="btn small" id="adminLogoutAll">Keluarkan semua HP</button></p>
+        </div>
+      </div>` : a.hasPin && !a.running && !a.error ? '<p class="hint">Panel belum aktif.</p>' : ''}`;
+}
+function bindAdminCard() {
+  const a = STATUS.admin;
+  if (a.running && adminUrl(a)) api.adminQr(adminUrl(a)).then((src) => { const i = $('#adminQr'); if (i) i.src = src; });
+  if ($('#adminLogoutAll')) $('#adminLogoutAll').onclick = async () => { await api.adminLogoutAll(); toast('Semua HP dikeluarkan — perlu masuk ulang dengan PIN.'); renderSetelan(); };
+  $('#setPin').onclick = () => openModal(`
+    <h3>${a.hasPin ? 'Ganti' : 'Buat'} PIN panel admin</h3>
+    <p class="hint">6–12 angka. Berikan hanya kepada pengurus. Mengganti PIN akan mengeluarkan semua HP yang sudah masuk.</p>
+    <div class="row"><label>PIN baru</label><input type="password" inputmode="numeric" id="pin1" maxlength="12" /></div>
+    <div class="row"><label>Ulangi PIN</label><input type="password" inputmode="numeric" id="pin2" maxlength="12" /></div>
+    <p class="err" id="pinErr"></p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="pinCancel">Batal</button><button class="btn primary" id="pinOk">Simpan PIN</button></div>`, () => {
+    $('#pin1').focus();
+    $('#pinCancel').onclick = closeModal;
+    $('#pinOk').onclick = async () => {
+      const p1 = $('#pin1').value, p2 = $('#pin2').value;
+      if (!/^\d{6,12}$/.test(p1)) return ($('#pinErr').textContent = 'PIN harus 6–12 angka.');
+      if (/^(\d)\1+$/.test(p1) || '01234567890123'.includes(p1) || '98765432109876'.includes(p1)) return ($('#pinErr').textContent = 'PIN terlalu mudah ditebak (angka sama/berurutan).');
+      if (p1 !== p2) return ($('#pinErr').textContent = 'Kedua PIN tidak sama.');
+      const r = await api.adminSetPin(p1);
+      if (!r.ok) return ($('#pinErr').textContent = r.error);
+      D.settings = r.settings;
+      if (!D.settings.adminEnabled) { D.settings.adminEnabled = true; await save('settings'); }
+      closeModal();
+      toast('PIN disimpan. Panel admin aktif.');
+      setTimeout(renderSetelan, 400);
+    };
+  });
+}
+
 // ---------------- PENGATURAN ----------------
 const UPD_TEXT = {
   idle: 'Belum diperiksa', memeriksa: 'Memeriksa…', terbaru: 'Sudah versi terbaru', mengunduh: 'Mengunduh update',
@@ -876,6 +952,7 @@ async function renderSetelan() {
         ${STATUS.serverError ? `<p class="err">${esc(STATUS.serverError)}</p>` : ''}
         <p class="hint">Agar perangkat lain bisa membuka layar publik, izinkan aplikasi di firewall saat Windows menanyakannya.</p>
       </div>
+      <div class="card" id="adminCard">${adminCard(STATUS.admin)}</div>
       <div class="card" id="updCard">${updateCard(U)}</div>
       <div class="card">
         <h3>Data</h3>
@@ -890,7 +967,8 @@ async function renderSetelan() {
         <p class="hint">Versi ${esc(STATUS.version)}</p>
       </div>
     </div>`;
-  bindInputs(el, (k) => { if (k === 'settings.publicPort') setTimeout(renderSetelan, 500); });
+  bindInputs(el, (k) => { if (['settings.publicPort', 'settings.adminEnabled', 'settings.adminPort'].includes(k)) setTimeout(renderSetelan, 500); });
+  bindAdminCard();
   bindUpdateButtons();
   $('#expData').onclick = async () => { const f = await api.exportData(); if (f) toast('Tersimpan: ' + f); };
   $('#impData').onclick = async () => {
