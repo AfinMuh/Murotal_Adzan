@@ -66,6 +66,8 @@ for (const f of FILES) {
   if (f === 'src/updater.js') for (const m of src.matchAll(/return '([^']+)'/g)) add(m[1], f);
   if (f === 'src/tunnel.js') for (const m of src.matchAll(/'(Program [^']+)'/g)) add(m[1], f);
   if (f === 'src/prayer.js') for (const m of src.matchAll(/label: '([^']+)'/g)) add(m[1], f);
+  // Label jenis alamat & tata letak layar publik (dipakai lewat t(v))
+  if (f === 'src/renderer/app.js') for (const blk of src.match(/^const (?:URL_KIND|LAYOUTS) = [\s\S]*?(?:^\};|\]\];)/gm) || []) for (const m of blk.matchAll(/'([^']*)'/g)) if (/[A-Z ]/.test(m[1])) add(m[1], f);
   // Data contoh instalasi baru (diterjemahkan oleh firstRunDefaults di main.js)
   if (f === 'src/store.js') for (const m of src.matchAll(/^      (?:name|address|runningText): '([^']+)'/gm)) add(m[1], f);
 }

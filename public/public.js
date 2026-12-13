@@ -19,6 +19,8 @@
   var PHASE_MODES = { iqamah: 1, khotbah: 1, sholat: 1 };
   var slideIdx = 0, slideStart = Date.now(), slideKey = '';
   var mode = (location.search.match(/mode=(\w+)/) || [])[1]; // ?mode=jumat / ?mode=biasa untuk pratinjau
+  // ?layout=samping dst.: tata letak khusus untuk TV ini (mengalahkan pilihan di aplikasi)
+  var urlLayout = (location.search.match(/layout=(klasik|samping|potret|besar)/) || [])[1];
   var D = null;
   var clockOffset = 0; // selisih jam perangkat dengan jam komputer masjid
   var lastDay = '';
@@ -48,10 +50,30 @@
   }
   function fail() { $('offline').hidden = false; }
 
+  function hasKhotbah(f) { return !!(f && (f.khatib || f.imam || f.muadzin || f.tema)); }
+  // Jam selesainya sholat Jumat (dari jendela iqamah; cadangan: Dzuhur + 90 menit), dalam detik sejak 00:00.
+  function jumatEndS() {
+    var list = D.iqamah || [];
+    for (var i = 0; i < list.length; i++) if (list[i].jumat) return toMin(list[i].end) * 60;
+    return toMin(D.today.dhuhr) * 60 + 90 * 60;
+  }
+  // Tampilan khusus Jumat: hari Jumat, ada data khotbah, sampai sholat Jumat selesai. Setelah itu kembali biasa.
   function isFridayView() {
     if (mode === 'jumat' || mode === 'khotbah') return true;
     if (mode === 'biasa') return false;
-    return D && D.isFriday;
+    if (!D || !D.isFriday || !hasKhotbah(D.nextFriday)) return false;
+    var w = wall();
+    return w.getUTCHours() * 3600 + w.getUTCMinutes() * 60 < jumatEndS();
+  }
+  var lastFri = null;
+  // Baris khatib/imam/muadzin/tema — yang kosong tidak ditampilkan.
+  function roleLines(f, sep) {
+    var out = [];
+    if (f.khatib) out.push('<span class="r">' + esc(T('Khatib')) + ': <b>' + esc(f.khatib) + '</b></span>');
+    if (f.imam) out.push('<span class="r">' + esc(T('Imam')) + ': <b>' + esc(f.imam) + '</b></span>');
+    if (f.muadzin) out.push('<span class="r">' + esc(T('Muadzin')) + ': <b>' + esc(f.muadzin) + '</b></span>');
+    if (f.tema) out.push('<i>' + esc(f.tema) + '</i>');
+    return out.join(sep);
   }
 
   function fmtDate(ymd) {
@@ -72,7 +94,7 @@
 
   function draw() {
     applyLang();
-    document.body.className = 't-' + (D.mosque.theme || 'hijau') + (LANG === 'ar' ? ' rtl' : '');
+    document.body.className = 't-' + (D.mosque.theme || 'hijau') + ' l-' + (urlLayout || D.layout || 'klasik') + (LANG === 'ar' ? ' rtl' : '');
     document.title = T('Jadwal Sholat') + ' — ' + D.mosque.name;
     $('mName').textContent = D.mosque.name;
     $('mAddr').textContent = [D.mosque.address, D.city].filter(Boolean).join(' · ');
@@ -92,23 +114,29 @@
     var nf = D.nextFriday;
     if (fri) {
       $('jDate').textContent = fmtDate(nf.date);
-      $('jKhatib').textContent = nf.khatib || T('Belum ditentukan');
-      $('jImam').textContent = nf.imam || '–';
-      $('jMuadzin').textContent = nf.muadzin || '–';
+      $('jKhatib').textContent = nf.khatib || '';
+      $('jImam').textContent = nf.imam || '';
+      $('jMuadzin').textContent = nf.muadzin || '';
+      $('jKhatib').parentNode.style.display = nf.khatib ? '' : 'none';
+      $('jImam').parentNode.style.display = nf.imam ? '' : 'none';
+      $('jMuadzin').parentNode.style.display = nf.muadzin ? '' : 'none';
       $('jTema').textContent = nf.tema || '';
       var m = nf.date.split('-');
       $('jMonth').textContent = T('Jadwal Khotbah {month}', { month: I18N.month(+m[1] - 1, LANG) + ' ' + m[0] });
-      $('jList').innerHTML = D.monthFridays.map(function (f) {
+      var filled = [];
+      for (var fi = 0; fi < D.monthFridays.length; fi++) if (hasKhotbah(D.monthFridays[fi])) filled.push(D.monthFridays[fi]);
+      $('jList').innerHTML = filled.map(function (f) {
         var cls = f.date === nf.date ? 'today' : f.date < nf.date ? 'past' : '';
-        return '<li class="' + cls + '">' + fmtDate(f.date) + ' — ' + esc(f.khatib || T('belum ditentukan')) +
+        return '<li class="' + cls + '">' + fmtDate(f.date) + (f.khatib ? ' — ' + esc(f.khatib) : '') +
           (f.tema ? '<small>' + esc(f.tema) + '</small>' : '') + '</li>';
       }).join('');
+      // Daftar bulan ini hanya tampil bila ada Jumat lain yang sudah terisi
+      $('jumat').className = 'jumat' + (filled.length > 1 ? '' : ' solo');
     } else {
       var mini = $('fridayMini');
-      if (nf.khatib || nf.tema) {
+      if (hasKhotbah(nf)) {
         mini.hidden = false;
-        mini.innerHTML = '<small>' + esc(D.names.jumat) + (LANG === 'ar' ? '، ' : ', ') + fmtDate(nf.date) + '</small>' + T('Khatib') + ': <b>' + esc(nf.khatib || '–') + '</b>' +
-          (nf.imam ? '<br>' + T('Imam') + ': ' + esc(nf.imam) : '') + (nf.tema ? '<br><i>' + esc(nf.tema) + '</i>' : '');
+        mini.innerHTML = '<small>' + esc(D.names.jumat) + (LANG === 'ar' ? '، ' : ', ') + fmtDate(nf.date) + '</small>' + roleLines(nf, '<br>');
       } else mini.hidden = true;
     }
     tick();
@@ -122,6 +150,10 @@
     var day = wallYmd(w);
     if (lastDay && day !== lastDay) { lastDay = day; return load(); }
     lastDay = day;
+    // Selesai sholat Jumat -> kembali ke tampilan biasa (tanpa menunggu muat ulang)
+    var fv = isFridayView();
+    if (lastFri !== null && fv !== lastFri) { lastFri = fv; return draw(); }
+    lastFri = fv;
 
     var nowS = w.getUTCHours() * 3600 + w.getUTCMinutes() * 60 + w.getUTCSeconds();
     var next = null, cur = null;
@@ -185,7 +217,8 @@
       var nf = D.nextFriday || {};
       $('phTitle').textContent = T('Khotbah Jumat sedang berlangsung');
       $('phCount').textContent = mmss;
-      $('phSub').innerHTML = (nf.khatib ? esc(T('Khatib')) + ': <b>' + esc(nf.khatib) + '</b><br>' : '') + esc(T('Mohon tenang dan tidak berbicara')) + ' &middot; ' + esc(T('iqamah pukul {time}', { time: TM(p.iqamah) }));
+      var roles = roleLines(nf, ' ');
+      $('phSub').innerHTML = (roles ? '<div class="ph-roles">' + roles + '</div>' : '') + esc(T('Mohon tenang dan tidak berbicara')) + ' &middot; ' + esc(T('iqamah pukul {time}', { time: TM(p.iqamah) }));
     } else {
       $('phTitle').textContent = T('Sholat {prayer} sedang berlangsung', { prayer: pn });
       $('phCount').textContent = '';

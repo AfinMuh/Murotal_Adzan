@@ -76,6 +76,7 @@ function defaults() {
       language: 'id', // bahasa aplikasi & panel HP: id | en | ar
       publicLanguage: 'id', // bahasa layar publik (TV)
       timeFormat: '24', // '24' (16:05) | '12' (4:05 PM)
+      publicLayout: 'klasik', // tata letak layar publik: klasik | samping | potret | besar
       audioDeviceId: '', // '' = speaker bawaan sistem
       audioDeviceLabel: '',
       adminEnabled: false, // panel admin lewat HP (jaringan lokal saja)

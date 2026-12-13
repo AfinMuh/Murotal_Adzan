@@ -323,6 +323,47 @@ module.exports = async function selftest(win, store) {
     I18N.parseMoney('1,234.56', 'USD', 'en'), I18N.parseMoney('1.234,56', 'EUR', 'id'), I18N.parseMoney('1.500.000', 'IDR', 'id'),
     I18N.time('16:05', '12', 'en'), I18N.time('00:30', '12', 'ar'), I18N.time('12:00', '12', 'en'), I18N.time('16:05', '24', 'en')];
   check('Global: format uang & jam', JSON.stringify(fm) === JSON.stringify(['£ 1,234.50', 'Rp 1.500.000', '−KWD 12.345', 1234.56, 1234.56, 1500000, '4:05 PM', '12:30 ص', '12:00 PM', '16:05']), fm);
+  // 11. Layar publik: tata letak, Jumat & khotbah tanpa kolom kosong, label alamat jaringan
+  const shotL = async (name, q, w = 1280, h = 720, probe = 'document.body.className') => {
+    const bw = new BrowserWindow({ show: false, width: w, height: h });
+    await bw.loadURL(`http://127.0.0.1:${port}/${q}`);
+    await sleep(2200);
+    fs.writeFileSync(path.join(out, `layout-${name}.png`), (await bw.webContents.capturePage()).toPNG());
+    const r = await bw.webContents.executeJavaScript(probe);
+    bw.destroy();
+    return r;
+  };
+  const layoutsOk = [];
+  for (const [l, w, h] of [['klasik', 1280, 720], ['samping', 1280, 720], ['potret', 720, 1280], ['besar', 1280, 720]]) {
+    const cls = await shotL(`${l}-biasa`, `?mode=biasa&layout=${l}`, w, h);
+    await shotL(`${l}-jumat`, `?mode=jumat&layout=${l}`, w, h);
+    layoutsOk.push(new RegExp('\\bl-' + l + '\\b').test(cls));
+  }
+  check('Layar publik: 4 tata letak lewat ?layout=', layoutsOk.every(Boolean), layoutsOk);
+  store.set('settings', { ...store.get().settings, publicLayout: 'samping' });
+  const pubL = await fetch(`http://127.0.0.1:${port}/api/public`).then((r) => r.json());
+  check('Layar publik: tata letak dari pengaturan', pubL.layout === 'samping' && /\bl-samping\b/.test(await shotL('setelan-samping', '')), pubL.layout);
+  store.set('settings', { ...store.get().settings, publicLayout: 'klasik' });
+  // Khotbah lengkap -> semua peran tampil di layar khotbah
+  const roles = await shotL('khotbah-peran', '?mode=khotbah', 1280, 720, `document.getElementById('phSub').textContent`);
+  check('Layar khotbah: khatib, imam, muadzin, tema tampil', /Khatib/.test(roles) && /Imam/.test(roles) && /Muadzin/.test(roles), roles);
+  // Hanya khatib terisi -> imam/muadzin/tema disembunyikan
+  const kh = JSON.parse(JSON.stringify(store.get().khotbah));
+  const nfDate = pubL.nextFriday.date;
+  store.set('khotbah', { ...kh, [nfDate]: { khatib: 'Ust. Contoh' } });
+  const hid = await shotL('jumat-hanya-khatib', '?mode=jumat', 1280, 720,
+    `[getComputedStyle(document.getElementById('jImam').parentNode).display, getComputedStyle(document.getElementById('jMuadzin').parentNode).display, document.getElementById('jTema').textContent, document.getElementById('jKhatib').textContent].join('|')`);
+  check('Jumat: kolom kosong tidak ditampilkan', hid === 'none|none||Ust. Contoh', hid);
+  const roles2 = await shotL('khotbah-hanya-khatib', '?mode=khotbah', 1280, 720, `document.getElementById('phSub').textContent`);
+  check('Layar khotbah: yang kosong tidak ditampilkan', /Ust\. Contoh/.test(roles2) && !/Imam|Muadzin/.test(roles2), roles2);
+  store.set('khotbah', kh);
+  // Alamat jaringan berlabel
+  const stL = await js('api.status()');
+  check('Alamat layar publik diberi jenis jaringan', Array.isArray(stL.lanInfo) && stL.lanInfo.every((x) => ['lan', 'vpn', 'virtual'].includes(x.kind)), stL.lanInfo);
+  await js(`document.querySelector('[data-tab="publik"]').click()`);
+  await sleep(900);
+  fs.writeFileSync(path.join(out, 'publik-alamat.png'), (await win.webContents.capturePage()).toPNG());
+
   // Kembalikan
   store.set('kas', { ...store.get().kas, currency: 'IDR' });
   store.set('location', locBefore);

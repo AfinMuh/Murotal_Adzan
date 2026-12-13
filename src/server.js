@@ -10,6 +10,7 @@ const { kasSummary } = require('./kas');
 const I18N = require('./i18n');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const LAYOUTS = ['klasik', 'samping', 'potret', 'besar'];
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 function fridaysOfMonth(year, month) {
@@ -48,6 +49,7 @@ function publicPayload(store) {
     lang,
     dir: I18N.dir(lang),
     timeFormat: data.settings.timeFormat === '12' ? '12' : '24',
+    layout: LAYOUTS.includes(data.settings.publicLayout) ? data.settings.publicLayout : 'klasik',
     masehi: masehiString(now, lang),
     hijri: hijriString(now, data.location.hijriOffset, lang),
     names,
@@ -83,15 +85,27 @@ function slidesPayload(data, today) {
   };
 }
 
-function lanAddresses(port) {
+// Jenis alamat: lan = Wi-Fi/kabel (untuk TV & HP di masjid), vpn = Tailscale/ZeroTier/VPN,
+// virtual = adaptor buatan WSL/Hyper-V/Docker/VirtualBox/VMware (tidak bisa dibuka perangkat lain).
+const VIRTUAL_IF = /vethernet|wsl|hyper-?v|docker|virtualbox|vbox|vmware|vmnet|virbr|veth|br-|default switch|loopback|npcap/i;
+const VPN_IF = /tailscale|zerotier|wireguard|wg\d|tun\d|tap|vpn|hamachi|radmin|openvpn|nordlynx/i;
+function ipKind(name, ip) {
+  if (VPN_IF.test(name) || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip)) return 'vpn';
+  if (VIRTUAL_IF.test(name)) return 'virtual';
+  return 'lan';
+}
+/** Semua alamat IPv4 PC ini, urut: jaringan lokal dulu, lalu VPN, lalu adaptor virtual. */
+function lanInfo(port) {
   const out = [];
-  for (const list of Object.values(os.networkInterfaces())) {
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
     for (const a of list || []) {
-      if (a.family === 'IPv4' && !a.internal) out.push(`http://${a.address}:${port}`);
+      if (a.family === 'IPv4' && !a.internal) out.push({ url: `http://${a.address}:${port}`, iface: name, kind: ipKind(name, a.address) });
     }
   }
-  return out;
+  const rank = { lan: 0, vpn: 1, virtual: 2 };
+  return out.sort((x, y) => rank[x.kind] - rank[y.kind]);
 }
+function lanAddresses(port) { return lanInfo(port).filter((x) => x.kind !== 'virtual').map((x) => x.url); }
 
 function createPublicServer(store) {
   const server = http.createServer((req, res) => {
@@ -125,4 +139,4 @@ function createPublicServer(store) {
   return server;
 }
 
-module.exports = { createPublicServer, lanAddresses, publicPayload, fridaysOfMonth };
+module.exports = { createPublicServer, lanAddresses, lanInfo, publicPayload, fridaysOfMonth };

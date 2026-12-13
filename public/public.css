@@ -144,6 +144,124 @@ body {
 [dir="rtl"] #clock, [dir="rtl"] .count, [dir="rtl"] .tile b, [dir="rtl"] #jCount, [dir="rtl"] .ph-count { direction: ltr; unicode-bidi: isolate; }
 @media (max-width: 760px) { [dir="rtl"] .clock { text-align: right; } }
 [dir="rtl"] .kas-grid b, [dir="rtl"] .kas-list .v { direction: ltr; unicode-bidi: isolate; }
+/* Jumat tanpa daftar bulan ini: kartu utama selebar layar */
+.jumat.solo { grid-template-columns: 1fr; }
+.jumat.solo .jumat-list { display: none; }
+/* Layar khotbah: khatib, imam, muadzin, tema */
+.ph-roles { color: var(--text); font-size: 1.15em; margin-bottom: 1.4vh; line-height: 1.6; }
+.ph-roles b { color: var(--accent); }
+.ph-roles .r { display: inline-block; white-space: nowrap; margin: 0 .7em; }
+.ph-roles i { display: block; color: var(--text); opacity: .85; }
+/* ================= Tata letak ================= */
+/* Daftar di samping: jadwal sholat sebagai daftar di sisi kanan (kiri untuk Arab) */
+body.l-samping { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+.l-samping .top, .l-samping .ticker { grid-column: 1 / -1; }
+.l-samping #normal, .l-samping #jumat, .l-samping #slidePoster, .l-samping #slideKas { grid-column: 1; grid-row: 2; min-width: 0; }
+.l-samping .times { grid-column: 2; grid-row: 2; grid-template-columns: 1fr; align-content: center; gap: 1.2vh; padding: 2.5vh 3vw; padding-inline-start: 0; }
+.l-samping .tile { display: flex; justify-content: space-between; align-items: center; padding: 1.3vh 1.6vw; text-align: start; }
+.l-samping .tile small { font-size: clamp(16px, 1.9vw, 40px); }
+.l-samping .tile b { font-size: clamp(24px, 3.2vw, 70px); }
+.l-samping .tile.next { transform: scale(1.03); }
+.l-samping .jumat { grid-template-columns: 1fr; }
+.l-samping .jumat-list { display: none; }
+.l-samping .hero { flex-direction: column; }
+.l-samping .friday-mini { max-width: none; }
+
+/* TV berdiri (potret 9:16) */
+.l-potret .top { flex-direction: column; text-align: center; gap: 1.2vh; padding: 3vh 4vw; }
+.l-potret .clock, [dir="rtl"] .l-potret .clock { text-align: center; }
+.l-potret .ident h1 { font-size: clamp(26px, 6.5vw, 130px); }
+.l-potret .ident p, .l-potret .dates { font-size: clamp(14px, 3vw, 54px); }
+.l-potret #clock { font-size: clamp(64px, 17vw, 300px); }
+.l-potret .hero { flex-direction: column; gap: 2.5vh; }
+.l-potret .next .label { font-size: clamp(18px, 4.2vw, 76px); }
+.l-potret .count { font-size: clamp(60px, 17vw, 300px); }
+.l-potret .at { font-size: clamp(16px, 3.6vw, 64px); }
+.l-potret .friday-mini { max-width: none; width: 100%; font-size: clamp(16px, 3.2vw, 56px); }
+.l-potret .times { grid-template-columns: 1fr; gap: 1vh; padding: 0 4vw 2.5vh; }
+.l-potret .tile { display: flex; justify-content: space-between; align-items: center; padding: 1.3vh 5vw; text-align: start; }
+.l-potret .tile small { font-size: clamp(18px, 4.4vw, 80px); }
+.l-potret .tile b { font-size: clamp(28px, 6.4vw, 120px); }
+.l-potret .tile.next { transform: scale(1.02); }
+.l-potret .jumat { grid-template-columns: 1fr; }
+.l-potret .role.big b { font-size: clamp(28px, 7vw, 130px); }
+.l-potret .role b { font-size: clamp(20px, 4.5vw, 80px); }
+.l-potret .tema, .l-potret .jcount { font-size: clamp(18px, 3.6vw, 64px); }
+.l-potret .kas-grid { grid-template-columns: 1fr 1fr; }
+.l-potret .ticker { font-size: clamp(16px, 3.4vw, 60px); }
+
+/* Jam besar: jam di tengah, terbaca dari jauh */
+.l-besar .top { flex-direction: column; text-align: center; gap: 1vh; border-bottom: 0; padding-bottom: 0; }
+.l-besar .clock, [dir="rtl"] .l-besar .clock { order: -1; text-align: center; }
+.l-besar #clock { font-size: clamp(90px, 21vw, 460px); }
+.l-besar .dates { flex-direction: row; justify-content: center; gap: 1.5em; font-size: clamp(16px, 2vw, 44px); }
+.l-besar .ident h1 { font-size: clamp(20px, 2.6vw, 56px); }
+.l-besar .hero { padding-top: 0; }
+.l-besar .count { font-size: clamp(36px, 6vw, 130px); }
+.l-besar .next .label { font-size: clamp(18px, 2.4vw, 50px); }
+.l-besar .friday-mini { display: none; }
+.l-besar .tile b { font-size: clamp(26px, 3.8vw, 84px); }
+
+/* Muat pas satu layar (TV): ukuran juga dibatasi tinggi layar; browser lama tanpa min() memakai nilai sebelumnya */
+@media (min-width: 761px) {
+  body.l-samping, body.l-besar { height: 100vh; min-height: 0; overflow: hidden; }
+  body.l-samping { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .l-samping .times { overflow: hidden; gap: .9vh; padding-top: 2vh; padding-bottom: 2vh; }
+  .l-samping .tile { padding: .7vh 1.6vw; }
+  .l-samping .tile small { font-size: min(1.9vw, 3.4vh); }
+  .l-samping .tile b { font-size: min(3.2vw, 5.6vh); }
+  .l-samping .count { font-size: min(11vw, 22vh); }
+  .l-samping .jumat { padding-top: 2vh; padding-bottom: 2vh; overflow: hidden; }
+  .l-samping .jumat-main { gap: 1.4vh; }
+
+  .l-besar .top { padding-top: 1vh; gap: 0; }
+  .l-besar #clock { font-size: min(21vw, 30vh); }
+  .l-besar .dates { font-size: min(2vw, 3.4vh); margin-top: 0; }
+  .l-besar .ident h1 { font-size: min(2.6vw, 4.4vh); }
+  .l-besar .ident p { font-size: min(1.3vw, 2.2vh); margin-top: 0; }
+  .l-besar .hero { padding-top: 0; padding-bottom: 1vh; min-height: 0; }
+  .l-besar .next .label { font-size: min(2.4vw, 3.6vh); }
+  .l-besar .count { font-size: min(6vw, 10vh); }
+  .l-besar .at { font-size: min(1.8vw, 2.8vh); }
+  .l-besar .times { padding-bottom: 1.6vh; }
+  .l-besar .tile { padding: .8vh .6vw; }
+  .l-besar .tile small { font-size: min(1.4vw, 2.6vh); }
+  .l-besar .tile b { font-size: min(3.8vw, 6.4vh); }
+  .l-besar .jumat { padding-top: 1vh; padding-bottom: 1vh; overflow: hidden; }
+}
+
+/* Potret dipilih khusus untuk TV berdiri: selalu muat satu layar, berapa pun lebarnya */
+body.l-potret { height: 100vh; min-height: 0; overflow: hidden; }
+  .l-potret .tile.minor { display: flex; }
+  .l-potret .top { align-items: center; }
+  .l-potret .jumat-list { display: none; }
+  .l-potret .top { padding: 1.6vh 4vw; gap: .6vh; }
+  .l-potret .ident h1 { font-size: min(6.5vw, 4vh); }
+  .l-potret .ident p, .l-potret .dates { font-size: min(3vw, 1.9vh); }
+  .l-potret #clock { font-size: min(17vw, 10vh); }
+  .l-potret .hero { padding: 1vh 4vw; gap: 1.4vh; min-height: 0; flex-wrap: nowrap; overflow: hidden; }
+  .l-potret .next .label { font-size: min(4.2vw, 2.6vh); }
+  .l-potret .count { font-size: min(17vw, 9vh); }
+  .l-potret .at { font-size: min(3.6vw, 2.2vh); }
+  .l-potret .friday-mini { font-size: min(3.2vw, 1.9vh); padding: 1vh 3vw; text-align: center; }
+  .l-potret .friday-mini br { display: none; }
+  .l-potret .friday-mini .r { display: inline-block; margin: 0 .6em; }
+  .l-potret .friday-mini i { display: block; }
+  .l-potret .times { gap: .55vh; padding-bottom: 1.2vh; }
+  .l-potret .tile { padding: .35vh 5vw; }
+  .l-potret .tile small { font-size: min(4.4vw, 2.2vh); }
+  .l-potret .tile b { font-size: min(6.4vw, 3.2vh); }
+  .l-potret .ticker { font-size: min(3.4vw, 2.2vh); padding: .8vh 0; }
+  .l-potret .jumat { padding: 1.4vh 4vw; overflow: hidden; }
+  .l-potret .jumat-main { gap: 1.2vh; }
+  .l-potret .tag { font-size: min(3.6vw, 2.2vh); }
+  .l-potret .role small { font-size: min(2.8vw, 1.6vh); }
+  .l-potret .role.big b { font-size: min(7vw, 4.4vh); }
+  .l-potret .role b { font-size: min(4.5vw, 2.8vh); }
+  .l-potret .tema, .l-potret .jcount { font-size: min(3.6vw, 2.2vh); }
+  .l-potret .jumat-list li { padding: .6vh 0; font-size: min(3vw, 1.8vh); }
+
+
 /* format 12 jam: AM/PM kecil sebaris */
 .tile b { white-space: nowrap; }
 .tile b .ap { display: inline; font-size: .42em; margin-inline-start: .2em; opacity: .8; font-weight: 600; }

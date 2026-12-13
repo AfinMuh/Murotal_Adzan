@@ -157,3 +157,14 @@ nav button.alert::after { content: ""; width: 9px; height: 9px; border-radius: 5
 /* hasil pencarian kota */
 .geo-list { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 10px; max-height: 220px; overflow: auto; }
 .geo-list .btn.geo { text-align: start; font-size: 13px; padding: 6px 10px; }
+/* alamat layar publik per jenis jaringan */
+.url-row { margin: 8px 0; }
+.url-row .hint { margin: 3px 0 0; font-size: 12px; }
+.url-row.lan .url { border-color: var(--green); }
+.badge.kind-lan { color: #b5f0cf; border-color: var(--green); }
+.badge.kind-vpn { color: #bcd3ff; border-color: #4a6fb0; }
+.badge.kind-internet { color: var(--gold); border-color: var(--gold); }
+.url-row.virtual { opacity: .6; }
+details.virt { margin-top: 8px; }
+details.virt summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+p.hint code { white-space: nowrap; font-size: 11px; background: var(--panel2); padding: 0 4px; border-radius: 4px; }

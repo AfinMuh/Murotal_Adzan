@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const { Store } = require('./store');
 const { Scheduler } = require('./scheduler');
-const { createPublicServer, lanAddresses } = require('./server');
+const { createPublicServer, lanAddresses, lanInfo } = require('./server');
 const { Tunnel } = require('./tunnel');
 const { Updater } = require('./updater');
 const { AdminServer, hashPin } = require('./admin');
@@ -257,6 +257,7 @@ function registerIpc() {
     port: serverState.port,
     serverError: serverState.error,
     lan: lanAddresses(serverState.port),
+    lanInfo: lanInfo(serverState.port),
     tunnel: tunnel.info(),
     upcoming: scheduler.upcoming(36).slice(0, 8),
     dataFile: store.file,

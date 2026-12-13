@@ -43,7 +43,17 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 - *Instalasi baru* memakai bahasa Windows/Linux (Indonesia/Melayu → Indonesia, Arab → Arab, lainnya → English). Di luar Indonesia, lokasi awal hanya contoh (Makkah) dan Beranda mengingatkan untuk mencari kota masjid.
 - Data yang diketik pengurus (nama masjid, teks berjalan, nama khatib, nama jadwal) tidak diterjemahkan.
 
-Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. Halaman ini hanya bisa dibaca dan menampilkan hitung mundur iqamah, "khotbah sedang berlangsung", dan layar redup saat sholat; otomatis berganti ke **tampilan khusus Jumat** (khatib, imam, muadzin, tema, dan jadwal khotbah sebulan). Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
+Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. **Satu alamat untuk semua tampilan** — berganti sendiri mengikuti jam:
+- biasa: jadwal sholat + hitung mundur ke waktu berikutnya (dan slide kas/poster bila aktif);
+- setelah adzan: **menuju iqamah** (hitung mundur besar);
+- hari Jumat (bila data khotbah diisi) sampai sholat Jumat selesai: **tampilan Jumat** dengan khatib, imam, muadzin, dan tema — kolom yang kosong tidak ditampilkan; saat khotbah berlangsung semua data itu tampil di layar khotbah;
+- **sholat berlangsung**: layar redup.
+
+Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
+
+**Tata letak layar publik** (Layar Publik → Tata letak): *Klasik* (jadwal di bawah), *Daftar di samping*, *TV berdiri (potret)*, dan *Jam besar*. Tiap TV bisa memakai tata letak sendiri dengan menambahkan `?layout=klasik|samping|potret|besar` di akhir alamat.
+
+**Alamat yang dipakai**: menu Layar Publik memberi label tiap alamat — *Wi-Fi / kabel LAN* (pakai ini di TV & HP masjid), *VPN* (mis. Tailscale, untuk perangkat di luar masjid yang memasang VPN yang sama), *Komputer ini saja* (localhost), dan *adaptor virtual* (WSL/Hyper-V/Docker; disembunyikan karena tidak bisa dibuka perangkat lain).
 
 ## Instal
 Unduh dari halaman **[Releases](https://github.com/AfinMuh/Murotal_Adzan/releases/latest)**:

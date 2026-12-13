@@ -250,6 +250,7 @@ async function renderIqamah() {
       <div class="card">
         <h3>${t('Layar publik')}</h3>
         <div class="row"><input type="checkbox" id="iq1" data-k="iqamah.showOnScreen" /><label for="iq1">${t('Tampilkan hitung mundur iqamah &amp; layar "sholat berlangsung"')}</label></div>
+        <p class="hint">${t('Layar publik berganti sendiri mengikuti jam — tidak perlu membuka alamat lain. Tombol di bawah hanya untuk melihat contoh tampilannya sekarang.')}</p>
         <p class="hint">${t('Pratinjau:')}</p>
         <div class="row">
           <button class="btn small" data-open="http://localhost:${STATUS.port}/?mode=iqamah">${t('Menuju iqamah')}</button>
@@ -274,11 +275,24 @@ function prayerStrip(day, highlightNext = true) {
   const isFri = new Date(day.date + 'T12:00').getDay() === 5;
   return `<div class="prayer-strip">${STRIP_KEYS.map((k) => `<div class="${n && n.key === k && ymd(n.at) === day.date ? 'next' : ''}"><small>${pname(k === 'dhuhr' && isFri ? 'jumat' : k)}</small><b>${tm(day[k])}</b></div>`).join('')}</div>`;
 }
-function publicUrls() {
+const URL_KIND = {
+  local: ['Komputer ini saja', 'Hanya bisa dibuka di PC ini sendiri.'],
+  lan: ['Wi-Fi / kabel LAN', 'Pakai alamat ini di TV & HP yang tersambung ke Wi-Fi/router masjid yang sama.'],
+  vpn: ['VPN (Tailscale dll.)', 'Untuk perangkat yang memasang VPN yang sama — bisa dari luar masjid.'],
+  virtual: ['Adaptor virtual', 'Dibuat oleh WSL/Hyper-V/Docker/VirtualBox. Tidak bisa dibuka TV/HP — abaikan.'],
+  internet: ['Internet (tunnel)', 'Bisa dibuka dari mana saja lewat internet.'],
+};
+function publicUrls(full) {
   if (!STATUS) return '';
-  const urls = [`http://localhost:${STATUS.port}`, ...STATUS.lan];
-  if (STATUS.tunnel && STATUS.tunnel.url) urls.push(STATUS.tunnel.url);
-  return urls.map((u) => `<div class="row"><span class="url" dir="ltr">${esc(u)}</span><button class="btn small" data-open="${esc(u)}">${t('Buka')}</button></div>`).join('')
+  const info = STATUS.lanInfo || STATUS.lan.map((url) => ({ url, kind: 'lan' }));
+  const urls = [{ url: `http://localhost:${STATUS.port}`, kind: 'local' }, ...info];
+  if (STATUS.tunnel && STATUS.tunnel.url) urls.push({ url: STATUS.tunnel.url, kind: 'internet' });
+  const row = (x) => `<div class="url-row ${x.kind}"><div class="row" style="margin:0"><span class="url" dir="ltr">${esc(x.url)}</span><button class="btn small" data-open="${esc(x.url)}">${t('Buka')}</button>
+      <span class="badge kind-${x.kind}">${t(URL_KIND[x.kind][0])}</span></div>${full ? `<div class="hint">${t(URL_KIND[x.kind][1])}${x.iface ? ` <span dir="ltr">(${esc(x.iface)})</span>` : ''}</div>` : ''}</div>`;
+  const shown = urls.filter((x) => x.kind !== 'virtual' || full);
+  const virt = urls.filter((x) => x.kind === 'virtual');
+  return (full ? urls.filter((x) => x.kind !== 'virtual').map(row).join('') + (virt.length ? `<details class="virt"><summary>${t('{n} alamat adaptor virtual (tidak dipakai)', { n: virt.length })}</summary>${virt.map(row).join('')}</details>` : '')
+    : shown.map(row).join(''))
     + (STATUS.serverError ? `<p class="err">${esc(STATUS.serverError)}</p>` : '');
 }
 function renderHome() {
@@ -879,6 +893,7 @@ function renderKhotbah() {
 }
 
 // ---------------- LAYAR PUBLIK ----------------
+const LAYOUTS = [['klasik', 'Klasik (jadwal di bawah)'], ['samping', 'Daftar di samping'], ['potret', 'TV berdiri (potret)'], ['besar', 'Jam besar']];
 async function renderPublik() {
   STATUS = await api.status();
   const el = $('#tab-publik');
@@ -894,10 +909,14 @@ async function renderPublik() {
         <div class="field"><span>${t('Teks berjalan (pengumuman)')}</span><textarea rows="3" data-k="mosque.runningText"></textarea></div>
         <div class="field"><span>${t('Tema warna')}</span><select data-k="mosque.theme"><option value="hijau">${t('Hijau zamrud')}</option><option value="biru">${t('Biru malam')}</option><option value="coklat">${t('Coklat kayu')}</option><option value="terang">${t('Terang')}</option></select></div>
         <div class="field"><span>${t('Bahasa layar publik')}</span><select data-k="settings.publicLanguage">${langOptions()}</select></div>
+        <div class="field"><span>${t('Tata letak')}</span><select data-k="settings.publicLayout">${LAYOUTS.map(([k, v]) => `<option value="${k}">${t(v)}</option>`).join('')}</select></div>
+        <div class="row" style="flex-wrap:wrap">${t('Pratinjau:')} ${LAYOUTS.map(([k, v]) => `<button class="btn small" data-open="http://localhost:${STATUS.port}/?layout=${k}">${t(v)}</button>`).join('')}</div>
+        <p class="hint">${t('Tiap TV bisa memakai tata letak sendiri dengan menambahkan {param} di akhir alamat, mis. {example}.', { param: '<code dir="ltr">?layout=potret</code>', example: `<code dir="ltr">http://192.168.x.x:${STATUS.port}/?layout=potret</code>` })}</p>
       </div>
       <div class="card">
-        <h3>${t('Alamat di jaringan lokal')}</h3>
-        ${publicUrls()}
+        <h3>${t('Alamat layar publik')}</h3>
+        <p class="hint">${t('Satu alamat untuk semua tampilan: jadwal, menuju iqamah, khotbah Jumat, dan sholat berlangsung berganti otomatis mengikuti jam.')}</p>
+        ${publicUrls(true)}
         <div class="row"><button class="btn" data-open="http://localhost:${STATUS.port}/?mode=jumat">${t('Pratinjau tampilan Jumat')}</button></div>
       </div>
       <div class="card">
