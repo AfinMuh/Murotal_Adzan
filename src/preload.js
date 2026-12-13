@@ -5,6 +5,9 @@ contextBridge.exposeInMainWorld('api', {
   setData: (key, value) => ipcRenderer.invoke('data:set', key, value),
   exportData: () => ipcRenderer.invoke('data:export'),
   importData: () => ipcRenderer.invoke('data:import'),
+  updateStatus: () => ipcRenderer.invoke('update:status'),
+  updateCheck: () => ipcRenderer.invoke('update:check'),
+  updateInstall: () => ipcRenderer.invoke('update:install'),
   pickFiles: (opts) => ipcRenderer.invoke('files:pick', opts),
   pickExe: () => ipcRenderer.invoke('files:pickExe'),
   filesExist: (paths) => ipcRenderer.invoke('files:exists', paths),
@@ -15,7 +18,7 @@ contextBridge.exposeInMainWorld('api', {
   reportPlayer: (state) => ipcRenderer.send('player:state', state),
   pathForFile: (file) => webUtils.getPathForFile(file),
   on: (channel, fn) => {
-    const allowed = ['player:trigger', 'player:stopAll', 'status:changed'];
+    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed'];
     if (allowed.includes(channel)) ipcRenderer.on(channel, (_e, ...args) => fn(...args));
   },
 });

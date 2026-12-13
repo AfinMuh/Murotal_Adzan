@@ -7,12 +7,14 @@ const { Store } = require('./store');
 const { Scheduler } = require('./scheduler');
 const { createPublicServer, lanAddresses } = require('./server');
 const { Tunnel } = require('./tunnel');
+const { Updater } = require('./updater');
 const { timesFor, METHODS, ymd } = require('./prayer');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('lang', 'id'); // format jam 24 jam & tanggal Indonesia di input
 
 const SELFTEST = process.env.SUARA_SELFTEST === '1';
+if (process.env.SUARA_DATA_DIR) app.setPath('userData', process.env.SUARA_DATA_DIR); // folder data alternatif
 if (SELFTEST) {
   app.setPath('userData', process.env.SUARA_SELFTEST_DIR);
   app.commandLine.appendSwitch('mute-audio');
@@ -25,7 +27,8 @@ if (!app.requestSingleInstanceLock()) {
 
 let win = null;
 let tray = null;
-let store, scheduler, server, tunnel;
+let store, scheduler, server, tunnel, updater;
+let playerBusy = false;
 let serverState = { port: 0, error: '' };
 let quitting = false;
 const ICON = path.join(__dirname, '..', 'assets', 'icon.png');
@@ -186,7 +189,11 @@ function registerIpc() {
   ipcMain.handle('app:openExternal', (_e, url) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
   });
+  ipcMain.handle('update:status', () => updater.status());
+  ipcMain.handle('update:check', () => updater.check());
+  ipcMain.handle('update:install', () => updater.install());
   ipcMain.on('player:state', (_e, state) => {
+    playerBusy = !!(state && state.title);
     if (tray) tray.setToolTip(state && state.title ? `Suara Masjid — ${state.title}` : 'Suara Masjid');
   });
 }
@@ -204,6 +211,15 @@ app.whenReady().then(() => {
   startServer();
   scheduler = new Scheduler(store, (level, payload) => send('player:trigger', level, payload));
   scheduler.start();
+  updater = new Updater({
+    app,
+    store,
+    // Sibuk = ada yang diputar, atau ada adzan/jadwal dalam beberapa menit ke depan.
+    isBusy: (hours) => playerBusy || scheduler.upcoming(hours).length > 0,
+    beforeInstall: () => { quitting = true; if (tunnel) tunnel.stop(); },
+    onChange: (st) => send('update:changed', st),
+  });
+  if (!SELFTEST) updater.start();
   powerSaveBlocker.start('prevent-app-suspension'); // cegah aplikasi ditidurkan agar adzan tidak terlewat
   if (process.argv.includes('--hidden') && store.get().settings.closeToTray) win.once('ready-to-show', () => win.hide());
   else win.once('ready-to-show', () => win.show());

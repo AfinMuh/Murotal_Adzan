@@ -11,8 +11,9 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. Halaman ini hanya bisa dibaca dan otomatis berganti ke **tampilan khusus Jumat** (khatib, imam, muadzin, tema, dan jadwal khotbah sebulan). Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
 
 ## Instal
-- **Windows**: `Suara-Masjid-Setup-1.0.1.exe` (installer) atau `Suara-Masjid-Portable-1.0.1.exe` (tanpa instal).
-- **Linux**: `Suara-Masjid-1.0.1-x86_64.AppImage` (`chmod +x` lalu jalankan), `Suara-Masjid-1.0.1-amd64.deb` (`sudo apt install ./…deb`), atau `.tar.gz`.
+Unduh dari halaman **[Releases](https://github.com/AfinMuh/Murotal_Adzan/releases/latest)**:
+- **Windows**: `Suara-Masjid-Setup-x.y.z.exe` (installer, **bisa update otomatis**) atau `Suara-Masjid-Portable-x.y.z.exe` (tanpa instal, tidak bisa update otomatis).
+- **Linux**: `Suara-Masjid-x.y.z-x86_64.AppImage` (`chmod +x` lalu jalankan) atau `Suara-Masjid-x.y.z-amd64.deb` (`sudo apt install ./…deb`), keduanya bisa update otomatis; `.tar.gz` tidak.
 
 Installer belum ditandatangani, jadi Windows SmartScreen mungkin memberi peringatan ("More info → Run anyway"). Izinkan juga akses jaringan di firewall agar TV/HP bisa membuka layar publik.
 
@@ -20,6 +21,21 @@ Installer belum ditandatangani, jadi Windows SmartScreen mungkin memberi peringa
 - Zona waktu mengikuti jam komputer, jadi pastikan jam & zona waktu PC benar.
 - File audio diputar dari lokasi aslinya (tidak disalin).
 - Tombol ✕ menyembunyikan aplikasi ke tray; aplikasi tetap berjalan. Keluar lewat menu tray.
+
+## Update otomatis
+Aplikasi memeriksa [GitHub Releases](https://github.com/AfinMuh/Murotal_Adzan/releases) tiap 6 jam (pertama kali 1 menit setelah dibuka). Update diunduh di latar belakang, lalu **dipasang saat senggang**: tidak ada audio yang diputar dan tidak ada adzan/jadwal dalam 20 menit ke depan. Aplikasi lalu terbuka lagi dengan sendirinya. Pengaturan & jadwal tidak hilang.
+Bisa juga dicek atau dipasang manual di **Pengaturan → Pembaruan aplikasi**. Di sana ada juga kolom alamat server update sendiri, kalau suatu saat tidak memakai GitHub (folder di web yang berisi `latest.yml` + installer).
+
+## Cara merilis versi baru
+1. Ubah `"version"` di `package.json` (mis. `1.1.0` → `1.1.1`) lalu commit.
+2. Buat & push tag yang sama dengan awalan `v`:
+   ```
+   git tag v1.1.1
+   git push origin main --tags
+   ```
+3. GitHub Actions (`.github/workflows/release.yml`) otomatis membangun .exe + paket Linux dan menerbitkannya di Releases (±10–15 menit). Semua PC yang terpasang akan memperbarui diri sendiri.
+
+Versi tag harus selalu **lebih tinggi** dari versi sebelumnya, dan jangan menghapus file `latest.yml` / `latest-linux.yml` dari Release.
 
 ## Pengembangan
 ```

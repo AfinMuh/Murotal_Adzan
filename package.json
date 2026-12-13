@@ -1,7 +1,7 @@
 {
   "name": "suara-masjid",
   "productName": "Suara Masjid",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Pemutar murotal, jadwal audio, dan adzan otomatis dengan layar jadwal sholat publik",
   "main": "src/main.js",
   "author": "Suara Masjid",
@@ -51,15 +51,33 @@
       "maintainer": "Suara Masjid <noreply@suaramasjid.local>",
       "syncDesktopName": true,
       "artifactName": "Suara-Masjid-${version}-${arch}.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "AfinMuh",
+        "repo": "Murotal_Adzan",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
-    "adhan": "^4.4.6"
+    "adhan": "^4.4.6",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "^45.6.0",
     "electron-builder": "^26.18.0"
   },
   "desktopName": "suara-masjid.desktop",
-  "homepage": "https://localhost/suara-masjid"
+  "homepage": "https://github.com/AfinMuh/Murotal_Adzan",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AfinMuh/Murotal_Adzan.git"
+  },
+  "suaraUpdate": {
+    "provider": "github",
+    "owner": "AfinMuh",
+    "repo": "Murotal_Adzan"
+  }
 }

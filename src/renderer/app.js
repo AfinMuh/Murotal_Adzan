@@ -604,8 +604,29 @@ async function renderPublik() {
 }
 
 // ---------------- PENGATURAN ----------------
+const UPD_TEXT = {
+  idle: 'Belum diperiksa', memeriksa: 'Memeriksa…', terbaru: 'Sudah versi terbaru', mengunduh: 'Mengunduh update',
+  siap: 'Update siap dipasang', gagal: 'Gagal', 'tidak-didukung': 'Tidak tersedia', 'belum-diatur': 'Sumber update belum diatur',
+};
+function updateCard(u) {
+  const when = u.lastCheck ? new Date(u.lastCheck).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '–';
+  return `
+    <h3>Pembaruan aplikasi</h3>
+    <div class="row"><label>Versi terpasang</label><b>${esc(u.current)}</b></div>
+    <div class="row"><label>Status</label><b class="${u.state === 'siap' || u.state === 'terbaru' ? 'ok' : u.state === 'gagal' ? 'err' : ''}">${esc(UPD_TEXT[u.state] || u.state)}${u.available && u.state !== 'terbaru' ? ' — versi ' + esc(u.available) : ''}${u.state === 'mengunduh' ? ` (${u.progress}%)` : ''}</b></div>
+    ${u.reason ? `<p class="hint">${esc(u.reason)}</p>` : ''}
+    ${u.error ? `<p class="err">${esc(u.error)}</p>` : ''}
+    <div class="row"><label>Terakhir diperiksa</label><span>${esc(when)}</span></div>
+    <div class="row">
+      <button class="btn" id="updCheck" ${u.supported ? '' : 'disabled'}>Periksa sekarang</button>
+      ${u.state === 'siap' ? '<button class="btn gold" id="updInstall">Pasang &amp; mulai ulang sekarang</button>' : ''}
+    </div>
+    <div class="row"><input type="checkbox" id="s9" data-k="settings.autoUpdate" /><label for="s9">Periksa tiap 6 jam &amp; pasang otomatis saat senggang (tidak ada audio dan tidak ada adzan/jadwal 20 menit ke depan)</label></div>
+    <div class="field"><span>Alamat server update (opsional — kosongkan untuk memakai sumber bawaan)</span><input type="text" data-k="settings.updateUrl" placeholder="mis. https://contoh.com/suara-masjid/" /></div>`;
+}
 async function renderSetelan() {
   STATUS = await api.status();
+  const U = await api.updateStatus();
   const el = $('#tab-setelan');
   el.innerHTML = `
     <h2>Pengaturan</h2>
@@ -619,6 +640,7 @@ async function renderSetelan() {
         ${STATUS.serverError ? `<p class="err">${esc(STATUS.serverError)}</p>` : ''}
         <p class="hint">Agar perangkat lain bisa membuka layar publik, izinkan aplikasi di firewall saat Windows menanyakannya.</p>
       </div>
+      <div class="card" id="updCard">${updateCard(U)}</div>
       <div class="card">
         <h3>Data</h3>
         <p class="hint">Semua pengaturan tersimpan di:</p>
@@ -633,6 +655,7 @@ async function renderSetelan() {
       </div>
     </div>`;
   bindInputs(el, (k) => { if (k === 'settings.publicPort') setTimeout(renderSetelan, 500); });
+  bindUpdateButtons();
   $('#expData').onclick = async () => { const f = await api.exportData(); if (f) toast('Tersimpan: ' + f); };
   $('#impData').onclick = async () => {
     if (!confirm('Impor akan mengganti semua pengaturan saat ini (salinan lama disimpan). Lanjutkan?')) return;
@@ -646,6 +669,22 @@ async function renderSetelan() {
     render();
   };
 }
+
+function bindUpdateButtons() {
+  if ($('#updCheck')) $('#updCheck').onclick = () => api.updateCheck();
+  if ($('#updInstall')) $('#updInstall').onclick = () => {
+    if (confirm('Aplikasi akan ditutup, update dipasang, lalu dibuka lagi (±30 detik). Lanjutkan?')) api.updateInstall();
+  };
+}
+api.on('update:changed', (u) => {
+  $('#ver').textContent = 'v' + u.current + (u.state === 'siap' ? ' · update siap' : '');
+  const card = $('#updCard');
+  if (card && currentTab === 'setelan') {
+    card.innerHTML = updateCard(u);
+    bindInputs(card);
+    bindUpdateButtons();
+  }
+});
 
 // ---------------- mulai ----------------
 (async function init() {

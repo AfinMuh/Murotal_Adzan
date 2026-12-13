@@ -46,6 +46,8 @@ function defaults() {
       tunnelEnabled: false,
       cloudflaredPath: '',
       fadeMs: 800,
+      autoUpdate: true,
+      updateUrl: '', // kosong = pakai sumber bawaan (package.json "suaraUpdate")
     },
   };
 }
