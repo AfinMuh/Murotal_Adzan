@@ -38,8 +38,8 @@ Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jar
 
 ## Instal
 Unduh dari halaman **[Releases](https://github.com/AfinMuh/Murotal_Adzan/releases/latest)**:
-- **Windows**: `Suara-Masjid-Setup-x.y.z.exe` (installer, **bisa update otomatis**) atau `Suara-Masjid-Portable-x.y.z.exe` (tanpa instal, tidak bisa update otomatis).
-- **Linux**: `Suara-Masjid-x.y.z-x86_64.AppImage` (`chmod +x` lalu jalankan) atau `Suara-Masjid-x.y.z-amd64.deb` (`sudo apt install ./…deb`), keduanya bisa update otomatis; `.tar.gz` tidak.
+- **Windows**: `Suara-Masjid-Setup-x.y.z.exe` (installer, **bisa update otomatis**).
+- **Linux**: `Suara-Masjid-x.y.z-x86_64.AppImage` (`chmod +x` lalu jalankan) atau `Suara-Masjid-x.y.z-amd64.deb` (`sudo apt install ./…deb`), keduanya bisa update otomatis.
 
 Installer belum ditandatangani, jadi Windows SmartScreen mungkin memberi peringatan ("More info → Run anyway"). Izinkan juga akses jaringan di firewall agar TV/HP bisa membuka layar publik.
 
@@ -59,7 +59,7 @@ Bisa juga dicek atau dipasang manual di **Pengaturan → Pembaruan aplikasi**. D
    git tag v1.1.1
    git push origin main --tags
    ```
-3. GitHub Actions (`.github/workflows/release.yml`) otomatis membangun .exe + paket Linux dan menerbitkannya di Releases (±10–15 menit). Semua PC yang terpasang akan memperbarui diri sendiri.
+3. GitHub Actions (`.github/workflows/release.yml`) otomatis membangun installer .exe + AppImage/.deb dan menerbitkannya di Releases (±10–15 menit). Semua PC yang terpasang akan memperbarui diri sendiri.
 
 Versi tag harus selalu **lebih tinggi** dari versi sebelumnya, dan jangan menghapus file `latest.yml` / `latest-linux.yml` dari Release.
 

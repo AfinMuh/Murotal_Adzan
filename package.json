@@ -28,8 +28,7 @@
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ],
       "icon": "assets/icon.png"
     },
@@ -38,14 +37,10 @@
       "allowToChangeInstallationDirectory": true,
       "artifactName": "Suara-Masjid-Setup-${version}.exe"
     },
-    "portable": {
-      "artifactName": "Suara-Masjid-Portable-${version}.exe"
-    },
     "linux": {
       "target": [
         "AppImage",
-        "deb",
-        "tar.gz"
+        "deb"
       ],
       "icon": "assets/icon.png",
       "category": "AudioVideo",

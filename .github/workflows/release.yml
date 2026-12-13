@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  # Buat Release-nya lebih dulu. Kalau tidak, electron-builder (nsis + portable
+  # Buat Release-nya lebih dulu. Kalau tidak, electron-builder (beberapa file
   # diunggah paralel) bisa membuat DUA Release bernama sama: .exe & latest.yml
   # masuk ke Release yang satu, sementara yang lain jadi "Latest" -> update
   # otomatis Windows gagal (latest.yml 404).
@@ -51,7 +51,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build & publish (AppImage, .deb, .tar.gz)
+      - name: Build & publish (AppImage, .deb)
         run: npx electron-builder --linux --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
