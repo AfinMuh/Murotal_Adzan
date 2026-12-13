@@ -48,6 +48,23 @@ function defaults() {
       },
     },
     schedules: [],
+    // Slide di layar publik: jadwal -> laporan kas -> poster -> kembali ke jadwal
+    slides: {
+      enabled: true,
+      mainSeconds: 30,
+      kasSeconds: 15,
+      posterSeconds: 12,
+      pauseBeforeMin: 10, // menjelang adzan: slide berhenti, tampil hitung mundur
+      posters: [], // [{id, file (disalin ke folder data/posters), title, from, to, enabled, added}]
+    },
+    kas: {
+      enabled: false,
+      showOnScreen: true,
+      period: 'pekan', // 'pekan' (Jumat-Kamis) | 'bulan'
+      openingBalance: 0,
+      openingDate: '',
+      items: [], // [{id, date, desc, type: 'in'|'out', amount}]
+    },
     khotbah: {}, // { 'YYYY-MM-DD': {khatib, imam, muadzin, tema, catatan} }
     settings: {
       publicPort: 8787,

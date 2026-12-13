@@ -27,6 +27,16 @@ module.exports = async function selftest(win, store) {
   const k = {};
   ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25'].forEach((d, i) => (k[d] = { khatib: ['Ust. Ahmad Fauzi', 'KH. Abdullah', 'Ust. Hasan Basri', 'Dr. Yusuf Mansur'][i], imam: 'Ust. Ridwan', muadzin: 'Bpk. Slamet', tema: ['Menjaga lisan', 'Keutamaan sedekah', 'Birrul walidain', 'Muhasabah akhir tahun'][i] }));
   store.set('khotbah', k);
+  if (process.env.SUARA_POSTER) {
+    const dir = path.join(path.dirname(store.file), 'posters');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(process.env.SUARA_POSTER, path.join(dir, 'uji.png'));
+    store.set('slides', { ...store.get().slides, posters: [{ id: 'uji', file: 'uji.png', title: 'Poster kajian', from: '2026-12-01', to: '2026-12-31', enabled: true, added: 1 }] });
+  }
+  store.set('kas', { ...store.get().kas, enabled: true, openingBalance: 5000000, openingDate: '2026-12-01', items: [
+    { id: 'a', date: '2026-12-04', desc: 'Infaq Jumat', type: 'in', amount: 2350000 },
+    { id: 'b', date: '2026-12-09', desc: 'Listrik PLN', type: 'out', amount: 450000 },
+    { id: 'c', date: '2026-12-11', desc: 'Infaq Jumat', type: 'in', amount: 2100000 }] });
   win.webContents.on('console-message', (e) => { if (e.level === 'error' || e.level === 'warning') console.log('[renderer]', e.message); });
   await new Promise((r) => { win.webContents.once('did-finish-load', r); win.webContents.reload(); });
   await sleep(1500);
@@ -102,7 +112,7 @@ module.exports = async function selftest(win, store) {
 
   // 7. Tangkapan layar setiap menu
   win.webContents.send('phase:changed', fakePhase('iqamah'));
-  const tabs = ['home', 'murotal', 'jadwal', 'adzan', 'khotbah', 'publik', 'setelan', 'iqamah'];
+  const tabs = ['home', 'murotal', 'jadwal', 'adzan', 'khotbah', 'publik', 'setelan', 'iqamah', 'kas'];
   for (let i = 0; i < tabs.length; i++) {
     await js(`document.querySelector('[data-tab="${tabs[i]}"]').click()`);
     if (tabs[i] === 'khotbah') await js(`(()=>{ khotbahMonth = new Date(2026, 11, 1); renderKhotbah(); })()`);
@@ -110,6 +120,11 @@ module.exports = async function selftest(win, store) {
     const img = await win.webContents.capturePage();
     fs.writeFileSync(path.join(out, `${i + 1}-${tabs[i]}.png`), img.toPNG());
   }
+  await js(`document.querySelector('[data-tab="publik"]').click()`);
+  await sleep(700);
+  await js(`document.getElementById('posterList').scrollIntoView({block:'center'})`);
+  await sleep(400);
+  fs.writeFileSync(path.join(out, '10-poster.png'), (await win.webContents.capturePage()).toPNG());
   await js(`document.querySelector('[data-tab="jadwal"]').click(); editSchedule(1);`);
   await sleep(500);
   fs.writeFileSync(path.join(out, '8-edit-jadwal.png'), (await win.webContents.capturePage()).toPNG());

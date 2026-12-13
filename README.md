@@ -10,6 +10,8 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 
 **Jeda iqamah & mode sholat**: setelah adzan, murotal & jadwal ditahan sampai sholat selesai, lalu dilanjutkan otomatis. Jadwal yang jatuh di dalam jeda ditunda. Menit adzan→iqamah dan lama sholat diatur per waktu (Jumat: adzan→khotbah→iqamah). Ada bel iqamah opsional, dan tombol "Akhiri jeda" kalau sholat selesai lebih cepat.
 
+**Slide poster & kas masjid**: layar publik bergantian menampilkan jadwal → laporan kas (pekanan Jumat–Kamis atau bulanan) → poster (gambar dengan rentang tanggal tampil). Slide berhenti beberapa menit menjelang adzan. Kas dicatat di menu Kas Masjid dan bisa diekspor ke CSV.
+
 Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. Halaman ini hanya bisa dibaca dan menampilkan hitung mundur iqamah, "khotbah sedang berlangsung", dan layar redup saat sholat; otomatis berganti ke **tampilan khusus Jumat** (khatib, imam, muadzin, tema, dan jadwal khotbah sebulan). Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
 
 ## Instal

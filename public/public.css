@@ -101,3 +101,32 @@ body {
 .phase.sholat .ph-sub, .phase.sholat .ph-clock { color: #3c3c3c; }
 .phase.sholat .ph-count { display: none; }
 .phase.khotbah .ph-count { font-size: clamp(60px, 11vw, 240px); }
+
+/* Slide poster */
+.slide-poster { flex: 1; position: relative; overflow: hidden; margin: 2vh 3vw; border-radius: 18px; border: 1px solid var(--line); background: #000; min-height: 30vh; }
+.slide-poster[hidden], .slide-kas[hidden] { display: none; }
+.poster-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(30px) brightness(.45); }
+.slide-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.fade-in { animation: fadein .7s ease; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+/* Slide kas */
+.slide-kas { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2vh 3vw; }
+.kas-card { width: 100%; max-width: 1500px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 2.4vw 3vw; }
+.kas-card h2 { margin: 0 0 2vh; color: var(--accent); font-size: clamp(20px, 2.4vw, 52px); }
+.kas-card h2 span { color: var(--muted); font-weight: 400; font-size: .7em; margin-left: .5em; }
+.kas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; }
+.kas-grid div { border-left: 4px solid var(--line); padding-left: 1vw; }
+.kas-grid small { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: clamp(11px, 1vw, 22px); }
+.kas-grid b { font-size: clamp(18px, 2.4vw, 54px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kas-grid .in { border-color: #3fbf7f; } .kas-grid .in b { color: #8fe0b5; }
+.kas-grid .out { border-color: #d0574a; } .kas-grid .out b { color: #f3b1a9; }
+.kas-grid .end { border-color: var(--accent); } .kas-grid .end b { color: var(--accent); }
+.t-terang .kas-grid .in b { color: #1f7a55; } .t-terang .kas-grid .out b { color: #a33; }
+.kas-list { list-style: none; margin: 2.4vh 0 0; padding: 0; font-size: clamp(14px, 1.4vw, 30px); }
+.kas-list li { display: flex; justify-content: space-between; gap: 2vw; padding: .9vh 0; border-bottom: 1px dashed var(--line); }
+.kas-list li span:first-child { color: var(--muted); min-width: 7em; }
+.kas-list li span:nth-child(2) { flex: 1; }
+.kas-list li .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kas-list li .v.out { color: #f3b1a9; } .t-terang .kas-list li .v.out { color: #a33; }
+@media (max-width: 760px) { .kas-grid { grid-template-columns: 1fr 1fr; } .slide-poster { min-height: 50vh; } }

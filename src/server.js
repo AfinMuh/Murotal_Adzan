@@ -6,9 +6,10 @@ const os = require('os');
 const path = require('path');
 const { timesFor, hijriString, masehiString, ymd, NAMES } = require('./prayer');
 const { windowsFor } = require('./iqamah');
+const { kasSummary } = require('./kas');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 function fridaysOfMonth(year, month) {
   const out = [];
@@ -49,8 +50,27 @@ function publicPayload(store) {
     iqamah: (data.iqamah || {}).showOnScreen === false ? [] : windowsFor(data, now, today).map((w) => ({
       key: w.key, name: w.name, jumat: w.jumat, adzan: w.adzan, iqamah: w.iqamah, end: w.end,
     })),
+    slides: slidesPayload(data, ymd(now)),
+    kas: data.kas && data.kas.showOnScreen ? kasSummary(data.kas, now) : null,
     nextFriday: { date: nextFriday, ...(data.khotbah[nextFriday] || {}) },
     monthFridays,
+  };
+}
+
+function activePosters(data, today) {
+  const sl = data.slides || {};
+  return (sl.posters || []).filter((p) => p.enabled !== false && p.file && (!p.from || p.from <= today) && (!p.to || p.to >= today));
+}
+
+function slidesPayload(data, today) {
+  const sl = data.slides || {};
+  return {
+    enabled: !!sl.enabled,
+    mainSeconds: Math.max(5, +sl.mainSeconds || 30),
+    kasSeconds: Math.max(5, +sl.kasSeconds || 15),
+    posterSeconds: Math.max(3, +sl.posterSeconds || 12),
+    pauseBeforeMin: Math.max(0, +sl.pauseBeforeMin || 0),
+    posters: activePosters(data, today).map((p) => ({ id: p.id, title: p.title || '', url: `/poster/${encodeURIComponent(p.id)}?v=${p.added || 0}` })),
   };
 }
 
@@ -72,6 +92,16 @@ function createPublicServer(store) {
       const body = JSON.stringify(publicPayload(store));
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
       return res.end(body);
+    }
+    const pm = url.pathname.match(/^\/poster\/([\w-]+)$/);
+    if (pm) {
+      // Hanya poster yang terdaftar & sedang aktif yang bisa diambil.
+      const p = activePosters(store.get(), ymd(new Date())).find((x) => x.id === pm[1]);
+      const dir = path.join(path.dirname(store.file), 'posters');
+      const full = p && path.normalize(path.join(dir, p.file));
+      if (!full || !full.startsWith(dir) || !fs.existsSync(full)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(full).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'max-age=86400' });
+      return fs.createReadStream(full).pipe(res);
     }
     let file = url.pathname === '/' ? '/index.html' : url.pathname;
     const full = path.normalize(path.join(PUBLIC_DIR, file));

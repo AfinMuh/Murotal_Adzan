@@ -5,6 +5,7 @@
   var MINOR = { imsak: 1, sunrise: 1 };
   var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var PHASE_MODES = { iqamah: 1, khotbah: 1, sholat: 1 };
+  var slideIdx = 0, slideStart = Date.now(), slideKey = '';
   var mode = (location.search.match(/mode=(\w+)/) || [])[1]; // ?mode=jumat / ?mode=biasa untuk pratinjau
   var D = null;
   var clockOffset = 0; // selisih jam perangkat dengan jam komputer masjid
@@ -63,8 +64,7 @@
     }).join('');
 
     var fri = isFridayView();
-    $('jumat').hidden = !fri;
-    $('normal').hidden = fri;
+    slideKey = ''; // tampilan dipilih ulang oleh showSlide() pada tick berikutnya
     var nf = D.nextFriday;
     if (fri) {
       $('jDate').textContent = fmtDate(nf.date);
@@ -117,6 +117,7 @@
     $('jCount').textContent = cd;
 
     drawPhase(w, nowS, cd);
+    rotate(diff);
 
     for (var j = 0; j < KEYS.length; j++) {
       var el = $('tile-' + KEYS[j]);
@@ -165,6 +166,70 @@
       $('phCount').textContent = '';
       $('phSub').textContent = 'Mohon tenang';
     }
+  }
+
+  // ---------- Slide bergantian: jadwal -> kas -> poster ----------
+  function rupiah(n) {
+    var s = String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (n < 0 ? '−' : '') + 'Rp ' + s;
+  }
+  function slideList() {
+    var sl = D.slides || {}, list = [{ t: 'main', s: sl.mainSeconds || 30 }];
+    if (D.kas) list.push({ t: 'kas', s: sl.kasSeconds || 15 });
+    var ps = sl.posters || [];
+    for (var i = 0; i < ps.length; i++) list.push({ t: 'poster', s: sl.posterSeconds || 12, p: ps[i] });
+    return list;
+  }
+  function rotate(secsToPrayer) {
+    var sl = D.slides || {};
+    var list = slideList();
+    var forced = mode === 'poster' ? 'poster' : mode === 'kas' ? 'kas' : '';
+    var pause = !sl.enabled || list.length < 2 || (sl.pauseBeforeMin && secsToPrayer <= sl.pauseBeforeMin * 60);
+    var cur;
+    if (forced) {
+      for (var i = 0; i < list.length; i++) if (list[i].t === forced) { cur = list[i]; break; }
+      cur = cur || list[0];
+    } else if (pause) {
+      cur = list[0]; slideIdx = 0; slideStart = Date.now();
+    } else {
+      if (slideIdx >= list.length) slideIdx = 0;
+      if (Date.now() - slideStart >= list[slideIdx].s * 1000) { slideIdx = (slideIdx + 1) % list.length; slideStart = Date.now(); }
+      cur = list[slideIdx];
+    }
+    showSlide(cur);
+  }
+  function showSlide(s) {
+    var key = s.t + (s.p ? s.p.id : '');
+    if (key === slideKey) return;
+    slideKey = key;
+    var fri = isFridayView();
+    $('normal').hidden = !(s.t === 'main' && !fri);
+    $('jumat').hidden = !(s.t === 'main' && fri);
+    $('slidePoster').hidden = s.t !== 'poster';
+    $('slideKas').hidden = s.t !== 'kas';
+    var el = s.t === 'poster' ? $('slidePoster') : s.t === 'kas' ? $('slideKas') : $(fri ? 'jumat' : 'normal');
+    el.className = el.className.replace(/ ?fade-in/g, '');
+    void el.offsetWidth;
+    el.className += ' fade-in';
+    if (s.t === 'poster') {
+      $('posterImg').src = s.p.url;
+      $('posterBg').style.backgroundImage = 'url("' + s.p.url + '")';
+    }
+    if (s.t === 'kas') drawKas();
+  }
+  function drawKas() {
+    var k = D.kas;
+    if (!k) return;
+    $('kasLabel').textContent = (k.period === 'bulan' ? 'Bulan ' : 'Pekan ') + k.label;
+    $('kasAwal').textContent = rupiah(k.saldoAwal);
+    $('kasMasuk').textContent = '+ ' + rupiah(k.masuk);
+    $('kasKeluar').textContent = '− ' + rupiah(k.keluar);
+    $('kasAkhir').textContent = rupiah(k.saldoAkhir);
+    $('kasList').innerHTML = k.recent.map(function (r) {
+      var p = r.date.split('-');
+      return '<li><span>' + (+p[2]) + ' ' + BULAN[+p[1] - 1].slice(0, 3) + '</span><span>' + esc(r.desc) + '</span><span class="v ' + (r.type === 'out' ? 'out' : '') + '">' +
+        (r.type === 'out' ? '− ' : '+ ') + rupiah(r.amount) + '</span></li>';
+    }).join('') || '<li><span></span><span>Belum ada transaksi pada periode ini.</span></li>';
   }
 
   load();

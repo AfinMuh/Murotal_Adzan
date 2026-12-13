@@ -201,6 +201,35 @@ function registerIpc() {
     }
     return out;
   });
+  const posterDir = () => path.join(path.dirname(store.file), 'posters');
+  ipcMain.handle('posters:dir', () => posterDir());
+  ipcMain.handle('posters:add', async () => {
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Pilih gambar poster',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Gambar', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }],
+    });
+    if (r.canceled) return [];
+    fs.mkdirSync(posterDir(), { recursive: true });
+    return r.filePaths.map((src) => {
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const file = id + path.extname(src).toLowerCase();
+      fs.copyFileSync(src, path.join(posterDir(), file)); // disalin: file asli tidak diubah
+      return { id, file, title: path.basename(src).replace(/\.[^.]+$/, ''), from: '', to: '', enabled: true, added: Date.now() };
+    });
+  });
+  ipcMain.handle('posters:remove', (_e, file) => {
+    const full = path.normalize(path.join(posterDir(), String(file)));
+    if (full.startsWith(posterDir()) && fs.existsSync(full)) fs.unlinkSync(full); // hanya salinan milik aplikasi
+    return true;
+  });
+  ipcMain.handle('file:saveText', async (_e, defaultName, content) => {
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), defaultName) });
+    if (r.canceled || !r.filePath) return '';
+    fs.writeFileSync(r.filePath, '\ufeff' + content); // BOM agar Excel membaca UTF-8
+    return r.filePath;
+  });
+  ipcMain.handle('kas:summary', () => require('./kas').kasSummary({ ...store.get().kas, enabled: true }));
   ipcMain.handle('update:status', () => updater.status());
   ipcMain.handle('update:check', () => updater.check());
   ipcMain.handle('update:install', () => updater.install());

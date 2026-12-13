@@ -19,6 +19,7 @@ let STATUS = null;
 let METHODS = {};
 let times2 = []; // waktu sholat hari ini & besok
 let currentTab = 'home';
+let POSTER_DIR = '';
 let khotbahMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 const logs = [];
 
@@ -140,7 +141,7 @@ $('#nav').addEventListener('click', (e) => {
   render();
 });
 function render() {
-  ({ home: renderHome, iqamah: renderIqamah, murotal: renderMurotal, jadwal: renderJadwal, adzan: renderAdzan, khotbah: renderKhotbah, publik: renderPublik, setelan: renderSetelan })[currentTab]();
+  ({ home: renderHome, kas: renderKas, iqamah: renderIqamah, murotal: renderMurotal, jadwal: renderJadwal, adzan: renderAdzan, khotbah: renderKhotbah, publik: renderPublik, setelan: renderSetelan })[currentTab]();
 }
 
 // ---------------- MODE SHOLAT (jeda iqamah) ----------------
@@ -677,12 +678,164 @@ async function renderPublik() {
         ${T.error ? `<p class="err">${esc(T.error)}</p>` : ''}
         <p class="hint"><a href="#" data-open="https://github.com/cloudflare/cloudflared/releases/latest" style="color:var(--gold)">Unduh cloudflared</a></p>
       </div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div class="card">
+        <h3>Slide bergantian</h3>
+        <p class="hint">Bagian tengah layar bergantian: jadwal → laporan kas → poster. Jam, waktu sholat, dan teks berjalan tetap tampil.</p>
+        <div class="row"><input type="checkbox" id="sl0" data-k="slides.enabled" /><label for="sl0">Aktifkan slide</label></div>
+        <div class="row"><label>Tampilan jadwal</label><input type="number" min="5" data-k="slides.mainSeconds" style="width:80px" /> detik</div>
+        <div class="row"><label>Laporan kas</label><input type="number" min="5" data-k="slides.kasSeconds" style="width:80px" /> detik</div>
+        <div class="row"><label>Tiap poster</label><input type="number" min="3" data-k="slides.posterSeconds" style="width:80px" /> detik</div>
+        <div class="row"><label>Berhenti menjelang adzan</label><input type="number" min="0" data-k="slides.pauseBeforeMin" style="width:80px" /> menit sebelumnya</div>
+      </div>
+      <div class="card" style="grid-column: span 2">
+        <h3>Poster</h3>
+        <p class="hint">Gambar .jpg / .png / .webp, idealnya mendatar 16:9. Gambar disalin ke folder data aplikasi (file asli tidak diubah). Isi tanggal agar poster tampil hanya pada rentang itu.</p>
+        <div class="row"><button class="btn primary" id="addPoster">＋ Tambah poster…</button></div>
+        <div class="list" id="posterList">${(D.slides.posters || []).map((p, i) => {
+          const today = ymd(new Date());
+          const live = p.enabled !== false && (!p.from || p.from <= today) && (!p.to || p.to >= today);
+          return `<div class="item poster" data-i="${i}">
+            <img src="${esc(toFileUrl(POSTER_DIR + '/' + p.file))}" alt="" />
+            <div class="t"><input type="text" data-pf="title" value="${esc(p.title)}" placeholder="Judul (tidak ditampilkan)" />
+              <small>Tampil <input type="date" data-pf="from" value="${esc(p.from)}" /> s/d <input type="date" data-pf="to" value="${esc(p.to)}" />
+              <span class="badge ${live ? 'on' : ''}">${live ? 'tampil hari ini' : 'tidak tampil hari ini'}</span></small></div>
+            <input type="checkbox" data-pf="enabled" ${p.enabled !== false ? 'checked' : ''} title="Aktif" />
+            <button class="btn small" data-pa="up" title="Naik">▲</button>
+            <button class="btn small" data-pa="down" title="Turun">▼</button>
+            <button class="btn small danger" data-pa="del" title="Hapus poster">✕</button>
+          </div>`;
+        }).join('') || '<p class="hint">Belum ada poster.</p>'}</div>
+        <div class="row" style="margin-top:10px"><button class="btn small" data-open="http://localhost:${STATUS.port}/?mode=poster">Pratinjau poster di layar</button><button class="btn small" data-open="http://localhost:${STATUS.port}/?mode=kas">Pratinjau laporan kas</button></div>
+      </div>
     </div>`;
   bindInputs(el, (k) => { if (k === 'settings.tunnelEnabled') setTimeout(renderPublik, 300); });
+  $('#addPoster').onclick = async () => {
+    const added = await api.addPosters();
+    if (!added.length) return;
+    D.slides.posters.push(...added);
+    await save('slides');
+    toast(`${added.length} poster ditambahkan.`);
+    renderPublik();
+  };
+  const PL = D.slides.posters;
+  $$('#posterList [data-pf]').forEach((inp) => (inp.onchange = async () => {
+    const p = PL[+inp.closest('[data-i]').dataset.i];
+    p[inp.dataset.pf] = inp.type === 'checkbox' ? inp.checked : inp.value;
+    if (p.from && p.to && p.to < p.from) toast('Tanggal "s/d" lebih awal dari "tampil".');
+    await save('slides');
+    if (inp.dataset.pf !== 'title') renderPublik();
+  }));
+  $$('#posterList [data-pa]').forEach((b) => (b.onclick = async () => {
+    const i = +b.closest('[data-i]').dataset.i;
+    const a = b.dataset.pa;
+    if (a === 'up' && i > 0) [PL[i - 1], PL[i]] = [PL[i], PL[i - 1]];
+    if (a === 'down' && i < PL.length - 1) [PL[i + 1], PL[i]] = [PL[i], PL[i + 1]];
+    if (a === 'del') {
+      if (!confirm(`Hapus poster "${PL[i].title}" dari layar? (File asli Anda tidak terhapus.)`)) return;
+      const [gone] = PL.splice(i, 1);
+      await api.removePoster(gone.file);
+    }
+    await save('slides');
+    renderPublik();
+  }));
   $('#pickCf').onclick = async () => {
     const p = await api.pickExe(); if (!p) return;
     D.settings = { ...D.settings, cloudflaredPath: p };
     await save('settings'); renderPublik();
+  };
+}
+
+// ---------------- KAS MASJID ----------------
+const rupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(+n || 0));
+const parseAmount = (s) => +String(s).replace(/[^\d]/g, '') || 0;
+let kasMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+async function renderKas() {
+  const el = $('#tab-kas');
+  const K = D.kas;
+  const sum = await api.kasSummary();
+  const mKey = ymd(kasMonth).slice(0, 7);
+  const items = K.items.map((it, i) => ({ ...it, i })).filter((it) => it.date.slice(0, 7) === mKey)
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.i - a.i));
+  const mIn = items.filter((x) => x.type !== 'out').reduce((a, x) => a + x.amount, 0);
+  const mOut = items.filter((x) => x.type === 'out').reduce((a, x) => a + x.amount, 0);
+  el.innerHTML = `
+    <h2>Kas Masjid</h2>
+    <p class="hint">Catat pemasukan &amp; pengeluaran. Laporan ringkas tampil bergantian di layar publik.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Pengaturan</h3>
+        <div class="row"><input type="checkbox" id="k0" data-k="kas.enabled" /><label for="k0">Aktifkan laporan kas</label></div>
+        <div class="row"><input type="checkbox" id="k1" data-k="kas.showOnScreen" /><label for="k1">Tampilkan di layar publik</label></div>
+        <div class="row"><label>Periode laporan</label><select data-k="kas.period"><option value="pekan">Pekanan (Jumat – Kamis)</option><option value="bulan">Bulanan</option></select></div>
+        <div class="row"><label>Saldo awal</label><input type="text" id="kOpen" value="${new Intl.NumberFormat('id-ID').format(+K.openingBalance || 0)}" style="width:160px" /></div>
+        <div class="row"><label>per tanggal</label><input type="date" data-k="kas.openingDate" /></div>
+        <p class="hint">Transaksi sebelum tanggal ini diabaikan.</p>
+      </div>
+      <div class="card">
+        <h3>Laporan saat ini — ${esc(sum.label)}</h3>
+        <table>
+          <tr><td>Saldo awal periode</td><td class="num" style="text-align:right">${rupiah(sum.saldoAwal)}</td></tr>
+          <tr><td>Pemasukan</td><td class="num ok" style="text-align:right">+ ${rupiah(sum.masuk)}</td></tr>
+          <tr><td>Pengeluaran</td><td class="num err" style="text-align:right">− ${rupiah(sum.keluar)}</td></tr>
+          <tr><td><b>Saldo akhir</b></td><td class="num" style="text-align:right"><b>${rupiah(sum.saldoAkhir)}</b></td></tr>
+        </table>
+        ${K.enabled ? '' : '<p class="err">Laporan kas belum diaktifkan, jadi belum tampil di layar.</p>'}
+      </div>
+      <div class="card">
+        <h3>Tambah transaksi</h3>
+        <div class="row"><label>Tanggal</label><input type="date" id="tDate" value="${ymd(new Date())}" /></div>
+        <div class="row"><label>Jenis</label><select id="tType"><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select></div>
+        <div class="field"><span>Keterangan</span><input type="text" id="tDesc" placeholder="mis. Infaq Jumat, Listrik PLN, Kotak amal" /></div>
+        <div class="row"><label>Jumlah (Rp)</label><input type="text" id="tAmt" inputmode="numeric" placeholder="1.500.000" style="width:160px" /></div>
+        <button class="btn primary" id="tAdd">＋ Tambah</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="row">
+        <button class="btn" id="kmPrev">◀</button>
+        <b style="min-width:160px;text-align:center;font-size:16px">${BULAN[kasMonth.getMonth()]} ${kasMonth.getFullYear()}</b>
+        <button class="btn" id="kmNext">▶</button>
+        <span class="hint" style="margin:0 0 0 10px">Bulan ini: masuk ${rupiah(mIn)} · keluar ${rupiah(mOut)}</span>
+        <span style="flex:1"></span>
+        <button class="btn small" id="kCsv">Ekspor semua (CSV)…</button>
+      </div>
+      <table><tr><th>Tanggal</th><th>Keterangan</th><th class="num" style="text-align:right">Masuk</th><th class="num" style="text-align:right">Keluar</th><th></th></tr>
+      ${items.map((x) => `<tr><td class="num">${esc(x.date)}</td><td>${esc(x.desc)}</td>
+        <td class="num ok" style="text-align:right">${x.type !== 'out' ? rupiah(x.amount) : ''}</td>
+        <td class="num err" style="text-align:right">${x.type === 'out' ? rupiah(x.amount) : ''}</td>
+        <td><button class="btn small danger" data-kdel="${x.i}" title="Hapus transaksi">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="hint">Belum ada transaksi di bulan ini.</td></tr>'}</table>
+    </div>`;
+  bindInputs(el, () => setTimeout(renderKas, 50));
+  $('#kOpen').onchange = async (e) => { K.openingBalance = parseAmount(e.target.value); await save('kas'); renderKas(); };
+  $('#tAmt').oninput = (e) => { const v = parseAmount(e.target.value); e.target.value = v ? new Intl.NumberFormat('id-ID').format(v) : ''; };
+  $('#tAdd').onclick = async () => {
+    const date = $('#tDate').value, desc = $('#tDesc').value.trim(), amount = parseAmount($('#tAmt').value);
+    if (!date) return toast('Isi tanggal.');
+    if (!desc) return toast('Isi keterangan.');
+    if (!amount) return toast('Isi jumlah.');
+    K.items.push({ id: uid(), date, desc, type: $('#tType').value, amount });
+    await save('kas');
+    kasMonth = new Date(+date.slice(0, 4), +date.slice(5, 7) - 1, 1);
+    toast('Transaksi ditambahkan.');
+    renderKas();
+  };
+  $('#kmPrev').onclick = () => { kasMonth = new Date(kasMonth.getFullYear(), kasMonth.getMonth() - 1, 1); renderKas(); };
+  $('#kmNext').onclick = () => { kasMonth = new Date(kasMonth.getFullYear(), kasMonth.getMonth() + 1, 1); renderKas(); };
+  $$('[data-kdel]', el).forEach((b) => (b.onclick = async () => {
+    const it = K.items[+b.dataset.kdel];
+    if (!confirm(`Hapus transaksi "${it.desc}" (${rupiah(it.amount)}) tanggal ${it.date}?`)) return;
+    K.items.splice(+b.dataset.kdel, 1);
+    await save('kas');
+    renderKas();
+  }));
+  $('#kCsv').onclick = async () => {
+    const rows = [['Tanggal', 'Keterangan', 'Jenis', 'Jumlah']].concat(
+      K.items.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map((x) => [x.date, x.desc, x.type === 'out' ? 'Pengeluaran' : 'Pemasukan', x.amount]));
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const f = await api.saveText(`kas-masjid-${ymd(new Date())}.csv`, csv);
+    if (f) toast('Tersimpan: ' + f);
   };
 }
 
@@ -774,6 +927,7 @@ api.on('update:changed', (u) => {
   D = await api.getData();
   METHODS = await api.methods();
   STATUS = await api.status();
+  POSTER_DIR = await api.posterDir();
   $('#ver').textContent = 'v' + STATUS.version;
   await refreshTimes();
   render();
