@@ -73,8 +73,8 @@ function defaults() {
     khotbah: {}, // { 'YYYY-MM-DD': {khatib, imam, muadzin, tema, catatan} }
     settings: {
       publicPort: 8787,
-      language: 'id', // bahasa aplikasi & panel HP: id | en | ar
-      publicLanguage: 'id', // bahasa layar publik (TV)
+      language: 'en', // bahasa aplikasi & panel HP: en | id | ar (bawaan English)
+      publicLanguage: 'en', // bahasa layar publik (TV)
       timeFormat: '24', // '24' (16:05) | '12' (4:05 PM)
       publicLayout: 'klasik', // tata letak layar publik: klasik | samping | potret | besar
       audioDeviceId: '', // '' = speaker bawaan sistem
@@ -103,6 +103,14 @@ function deepMerge(base, over) {
   return over === undefined ? base : over;
 }
 
+/** Data lama (bawaannya dulu bahasa Indonesia) yang belum menyimpan pilihan bahasa tetap berbahasa Indonesia. */
+function keepOldLanguage(saved) {
+  if (!saved || !Object.keys(saved).length) return;
+  saved.settings = saved.settings || {};
+  if (!saved.settings.language) saved.settings.language = 'id';
+  if (!saved.settings.publicLanguage) saved.settings.publicLanguage = saved.settings.language;
+}
+
 class Store {
   constructor(dir) {
     this.file = path.join(dir, 'data.json');
@@ -119,6 +127,7 @@ class Store {
     this.isNew = !Object.keys(saved).length;
     // Data lama (sebelum ada penanda): lokasinya memang sudah diatur pengguna.
     if (saved.location && saved.location.configured === undefined) saved.location.configured = true;
+    keepOldLanguage(saved);
     this.data = deepMerge(defaults(), saved);
     this.listeners = [];
     this.save();
@@ -133,6 +142,7 @@ class Store {
   replaceAll(obj) {
     try { fs.copyFileSync(this.file, this.file.replace(/\.json$/, '') + '.sebelum-impor-' + Date.now() + '.json'); } catch {}
     if (obj && obj.location && obj.location.configured === undefined) obj.location.configured = true;
+    keepOldLanguage(obj);
     this.data = deepMerge(defaults(), obj);
     this.save();
     Object.keys(this.data).forEach((k) => this.listeners.forEach((fn) => fn(k)));

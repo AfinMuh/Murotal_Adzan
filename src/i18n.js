@@ -1,14 +1,14 @@
-// Terjemahan Suara Masjid: Indonesia (bawaan), English, العربية.
+// Terjemahan Suara Masjid: English (bawaan), Indonesia (kunci kamus), العربية.
 // Dipakai bersama oleh proses utama (Node), aplikasi (renderer), layar publik (ES5, TV lama) dan panel HP.
 // Kunci = kalimat bahasa Indonesia; bila belum ada terjemahannya, teks Indonesia yang tampil.
 // Placeholder {nama} diganti dengan nilai dari argumen kedua.
 /* eslint-disable */
 (function (root) {
-  var I18N = { lang: 'id', dict: { en: {}, ar: {} } };
+  var I18N = { lang: 'en', dict: { en: {}, ar: {} } };
 
-  I18N.LANGS = { id: 'Bahasa Indonesia', en: 'English', ar: 'العربية' };
+  I18N.LANGS = { en: 'English', id: 'Bahasa Indonesia', ar: 'العربية' };
 
-  I18N.norm = function (lang) { return lang === 'en' || lang === 'ar' ? lang : 'id'; };
+  I18N.norm = function (lang) { return lang === 'id' || lang === 'ar' ? lang : 'en'; };
   // Angka tetap 0-9 (latn) agar jam & jadwal mudah dibaca semua jamaah.
   I18N.locale = function (lang) { return { en: 'en-GB', ar: 'ar-u-nu-latn' }[lang || I18N.lang] || 'id-ID'; };
   I18N.dir = function (lang) { return (lang || I18N.lang) === 'ar' ? 'rtl' : 'ltr'; };

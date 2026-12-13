@@ -28,7 +28,7 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 
 **Slide poster & kas masjid**: layar publik bergantian menampilkan jadwal → laporan kas (pekanan Jumat–Kamis atau bulanan) → poster (gambar dengan rentang tanggal tampil). Slide berhenti beberapa menit menjelang adzan. Kas dicatat di menu Kas Masjid dan bisa diekspor ke CSV.
 
-**Pilihan bahasa (Indonesia / English / العربية)**: Pengaturan → Umum.
+**Pilihan bahasa (English / Indonesia / العربية)**: Pengaturan → Umum. Bahasa bawaan instalasi baru adalah **English**; data lama yang sudah dipakai tetap memakai bahasanya.
 - *Bahasa aplikasi* mengatur aplikasi PC, menu tray, notifikasi, dan pesan kesehatan. Panel HP mengikuti bahasa ini, tapi tiap HP bisa memilih bahasanya sendiri dari menu di pojok atas.
 - *Bahasa layar publik* diatur terpisah (juga ada di menu Layar Publik), misalnya aplikasi berbahasa Indonesia sementara TV menampilkan bahasa Arab.
 - Bahasa Arab memakai tata letak kanan-ke-kiri. Nama hari, bulan, dan tanggal Hijriah ikut bahasa yang dipilih; angka jam tetap 0–9.
@@ -40,7 +40,7 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 - *Zona waktu*: aplikasi memperingatkan di Beranda bila zona waktu PC tidak sama dengan zona waktu lokasi masjid.
 - *Format jam* 24 jam atau 12 jam (AM/PM) — Pengaturan → Umum; berlaku di aplikasi, layar publik, dan panel HP.
 - *Mata uang kas*: Kas Masjid → Mata uang (IDR, MYR, SGD, USD, EUR, GBP, SAR, AED, TRY, PKR, INR, EGP, NGN, dan lainnya). Otomatis mengikuti negara saat kota dipilih, selama belum ada transaksi.
-- *Instalasi baru* memakai bahasa Windows/Linux (Indonesia/Melayu → Indonesia, Arab → Arab, lainnya → English). Di luar Indonesia, lokasi awal hanya contoh (Makkah) dan Beranda mengingatkan untuk mencari kota masjid.
+- *Instalasi baru* berbahasa English. Di luar Indonesia (menurut negara Windows/Linux), lokasi awal hanya contoh (Makkah) dan Beranda mengingatkan untuk mencari kota masjid.
 - Data yang diketik pengurus (nama masjid, teks berjalan, nama khatib, nama jadwal) tidak diterjemahkan.
 
 Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. **Satu alamat untuk semua tampilan** — berganti sendiri mengikuti jam:

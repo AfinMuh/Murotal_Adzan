@@ -126,7 +126,7 @@ class AdminServer {
     if (req.method !== 'GET' && req.headers['x-suara-masjid'] !== '1') return this.json(res, 403, { error: 'Permintaan ditolak' });
 
     if (p === '/api/login' && req.method === 'POST') return this.login(req, res, ip);
-    if (p === '/api/lang' && req.method === 'GET') return this.json(res, 200, { lang: this.d.store.get().settings.language || 'id' });
+    if (p === '/api/lang' && req.method === 'GET') return this.json(res, 200, { lang: this.d.store.get().settings.language || 'en' });
     if (p === '/api/logout' && req.method === 'POST') {
       const t = this.token(req);
       if (t) this.sessions.delete(t);
@@ -193,7 +193,7 @@ class AdminServer {
         times: t.hhmm, names: NAMES,
         player: this.d.playerState(), phase: this.d.phase(), upcoming: this.d.upcoming(),
         runningText: data.mosque.runningText,
-        lang: data.settings.language || 'id',
+        lang: data.settings.language || 'en',
         timeFormat: data.settings.timeFormat === '12' ? '12' : '24',
         currency: data.kas.currency || 'IDR',
         murotal: { count: data.murotal.playlist.length },

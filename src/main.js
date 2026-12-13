@@ -32,14 +32,14 @@ if (SELFTEST) {
 (function inputLocale() {
   let st = {};
   try { st = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'data.json'), 'utf8')).settings || {}; } catch {}
-  app.commandLine.appendSwitch('lang', st.timeFormat === '12' ? 'en-US' : (!st.language || st.language === 'id') ? 'id' : 'en-GB');
+  app.commandLine.appendSwitch('lang', st.timeFormat === '12' ? 'en-US' : st.language === 'id' ? 'id' : 'en-GB');
 })();
 
-/** Instalasi baru: bahasa & data contoh mengikuti bahasa/negara Windows/Linux. */
+/** Instalasi baru: bahasa bawaan English (bisa diganti di Pengaturan); lokasi & mata uang mengikuti negara Windows/Linux. */
 function firstRunDefaults() {
   const osLang = String(app.getLocale() || '').toLowerCase();
-  const lang = /^(id|ms)/.test(osLang) ? 'id' : /^ar/.test(osLang) ? 'ar' : 'en';
-  const cc = String(app.getLocaleCountryCode() || '').toUpperCase() || (lang === 'id' ? 'ID' : '');
+  const lang = 'en';
+  const cc = String(app.getLocaleCountryCode() || '').toUpperCase() || (/^(id|ms)/.test(osLang) ? 'ID' : '');
   const d = store.get();
   const L = (k) => I18N.tl(lang, k);
   store.set('settings', { ...d.settings, language: lang, publicLanguage: lang });

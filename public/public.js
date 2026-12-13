@@ -3,7 +3,7 @@
   var KEYS = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
   var PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
   var MINOR = { imsak: 1, sunrise: 1 };
-  var LANG = 'id', appliedLang = '';
+  var LANG = 'en', appliedLang = '';
   function T(k, v) { return I18N.tl(LANG, k, v); }
   function TM(hhmm) { return I18N.time(hhmm, D && D.timeFormat, LANG); }
   function clockText(w) {

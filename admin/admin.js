@@ -29,7 +29,7 @@
   // ---------- bahasa ----------
   // Bawaan: bahasa aplikasi PC. Tiap HP boleh memilih sendiri (disimpan di HP ini).
   const LS = 'suaraMasjid.lang';
-  let pcLang = 'id';
+  let pcLang = 'en';
   function applyLang() {
     let mine = '';
     try { mine = localStorage.getItem(LS) || ''; } catch {}
