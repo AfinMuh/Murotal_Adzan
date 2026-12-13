@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { timesFor, hijriString, masehiString, ymd, NAMES } = require('./prayer');
+const { windowsFor } = require('./iqamah');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -44,6 +45,10 @@ function publicPayload(store) {
     tomorrow: next.hhmm,
     tomorrowDate: next.date,
     isFriday,
+    // Jendela iqamah & sholat hari ini (layar publik menghitung fasenya sendiri dari jam)
+    iqamah: (data.iqamah || {}).showOnScreen === false ? [] : windowsFor(data, now, today).map((w) => ({
+      key: w.key, name: w.name, jumat: w.jumat, adzan: w.adzan, iqamah: w.iqamah, end: w.end,
+    })),
     nextFriday: { date: nextFriday, ...(data.khotbah[nextFriday] || {}) },
     monthFridays,
   };

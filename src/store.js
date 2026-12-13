@@ -37,6 +37,16 @@ function defaults() {
       autoStart: false,
       resumeAfterInterrupt: true,
     },
+    iqamah: {
+      enabled: true,
+      bellFile: '', // bel/penanda iqamah (opsional)
+      bellVolume: 100,
+      showOnScreen: true,
+      prayers: {
+        fajr: { enabled: true, iqamah: 15, sholat: 10 }, dhuhr: { enabled: true, iqamah: 10, sholat: 10 }, asr: { enabled: true, iqamah: 10, sholat: 10 },
+        maghrib: { enabled: true, iqamah: 7, sholat: 10 }, isha: { enabled: true, iqamah: 10, sholat: 10 }, jumat: { enabled: true, iqamah: 30, sholat: 15 },
+      },
+    },
     schedules: [],
     khotbah: {}, // { 'YYYY-MM-DD': {khatib, imam, muadzin, tema, catatan} }
     settings: {

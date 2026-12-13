@@ -69,8 +69,40 @@ module.exports = async function selftest(win, store) {
   s = await state();
   check('Murotal dilanjutkan dari posisi terakhir', s.top === 1 && s.channels[1].playing && s.channels[1].current >= murotalPos, { murotalPos, now: s.channels[1].current });
 
+  // 6b. Jeda sholat (mode sholat)
+  const now = Date.now();
+  const fakePhase = (phase) => ({ key: 'dhuhr', name: 'Dzuhur', jumat: false, phase, adzanAt: now, iqamahAt: now + 600000, endAt: now + 1200000, adzan: '11:36', iqamah: '11:46', end: '11:56' });
+  const posBefore = (await state()).channels[1].current;
+  win.webContents.send('phase:changed', fakePhase('iqamah'));
+  await sleep(1500);
+  s = await state();
+  check('Jeda: murotal ditahan', s.quiet && !s.channels[1].playing && s.channels[1].active && s.top === 0, { top: s.top, quiet: s.quiet });
+  win.webContents.send('player:trigger', 2, { title: 'Jadwal saat jeda', items: [{ path: f('tarhim.mp3'), title: 'tertunda', volume: 90 }] });
+  await sleep(800);
+  s = await state();
+  check('Jeda: jadwal ditunda (tidak berbunyi)', s.channels[2].active && !s.channels[2].playing, { top: s.top });
+  win.webContents.send('player:trigger', 3, { title: 'Iqamah Dzuhur', items: [{ path: f('adzan video.mp4'), title: 'bel', volume: 100 }] });
+  await sleep(1200);
+  s = await state();
+  check('Jeda: bel/adzan tetap berbunyi', s.top === 3 && s.channels[3].playing, { top: s.top });
+  win.webContents.send('phase:changed', fakePhase('sholat'));
+  await sleep(500);
+  fs.writeFileSync(path.join(out, '9-mode-sholat.png'), (await win.webContents.capturePage()).toPNG());
+  for (let i = 0; i < 12 && (await state()).channels[3].active; i++) await sleep(500);
+  s = await state();
+  check('Jeda: setelah bel selesai tetap diam', s.top === 0 && !s.channels[1].playing && !s.channels[2].playing, { top: s.top });
+  win.webContents.send('phase:changed', null);
+  await sleep(1500);
+  s = await state();
+  check('Jeda selesai: jadwal tertunda diputar', !s.quiet && s.top === 2 && s.channels[2].playing, { top: s.top });
+  for (let i = 0; i < 20 && (await state()).top !== 1; i++) await sleep(500);
+  await sleep(1000);
+  s = await state();
+  check('Jeda selesai: murotal lanjut dari posisi terakhir', s.top === 1 && s.channels[1].playing && s.channels[1].current >= posBefore, { posBefore, now: s.channels[1].current });
+
   // 7. Tangkapan layar setiap menu
-  const tabs = ['home', 'murotal', 'jadwal', 'adzan', 'khotbah', 'publik', 'setelan'];
+  win.webContents.send('phase:changed', fakePhase('iqamah'));
+  const tabs = ['home', 'murotal', 'jadwal', 'adzan', 'khotbah', 'publik', 'setelan', 'iqamah'];
   for (let i = 0; i < tabs.length; i++) {
     await js(`document.querySelector('[data-tab="${tabs[i]}"]').click()`);
     if (tabs[i] === 'khotbah') await js(`(()=>{ khotbahMonth = new Date(2026, 11, 1); renderKhotbah(); })()`);

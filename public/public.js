@@ -4,6 +4,7 @@
   var PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
   var MINOR = { imsak: 1, sunrise: 1 };
   var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var PHASE_MODES = { iqamah: 1, khotbah: 1, sholat: 1 };
   var mode = (location.search.match(/mode=(\w+)/) || [])[1]; // ?mode=jumat / ?mode=biasa untuk pratinjau
   var D = null;
   var clockOffset = 0; // selisih jam perangkat dengan jam komputer masjid
@@ -35,7 +36,7 @@
   function fail() { $('offline').hidden = false; }
 
   function isFridayView() {
-    if (mode === 'jumat') return true;
+    if (mode === 'jumat' || mode === 'khotbah') return true;
     if (mode === 'biasa') return false;
     return D && D.isFriday;
   }
@@ -115,10 +116,54 @@
     $('jNextName').textContent = name;
     $('jCount').textContent = cd;
 
+    drawPhase(w, nowS, cd);
+
     for (var j = 0; j < KEYS.length; j++) {
       var el = $('tile-' + KEYS[j]);
       if (!el) continue;
       el.className = 'tile' + (MINOR[KEYS[j]] ? ' minor' : '') + (KEYS[j] === next.k && !next.besok ? ' next' : '') + (KEYS[j] === cur ? ' now' : '');
+    }
+  }
+
+  // Fase jeda sholat dihitung dari jam (sama dengan aplikasi). ?mode=iqamah|khotbah|sholat untuk pratinjau.
+  function currentPhase(nowS) {
+    if (PHASE_MODES[mode]) {
+      var fake = { name: mode === 'khotbah' ? 'Jumat' : D.names.dhuhr, jumat: mode === 'khotbah' };
+      return { w: fake, phase: mode, left: mode === 'sholat' ? 0 : 754, iqamah: '12:03', end: '12:18' };
+    }
+    var list = D.iqamah || [];
+    for (var i = 0; i < list.length; i++) {
+      var w = list[i], a = toMin(w.adzan) * 60, q = toMin(w.iqamah) * 60, e = toMin(w.end) * 60;
+      if (nowS >= a && nowS < e) {
+        var ph = nowS < q ? (w.jumat ? 'khotbah' : 'iqamah') : 'sholat';
+        return { w: w, phase: ph, left: (ph === 'sholat' ? e : q) - nowS, iqamah: w.iqamah, end: w.end };
+      }
+    }
+    return null;
+  }
+
+  function drawPhase(w, nowS) {
+    var p = currentPhase(nowS);
+    var el = $('phase');
+    if (!p) { el.hidden = true; return; }
+    el.hidden = false;
+    el.className = 'phase ' + p.phase;
+    $('phClock').textContent = pad(w.getUTCHours()) + ':' + pad(w.getUTCMinutes());
+    var left = Math.max(0, p.left);
+    var mmss = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+    if (p.phase === 'iqamah') {
+      $('phTitle').textContent = 'Menuju Iqamah ' + p.w.name;
+      $('phCount').textContent = mmss;
+      $('phSub').innerHTML = 'Luruskan dan rapatkan shaf &middot; Matikan atau senyapkan HP';
+    } else if (p.phase === 'khotbah') {
+      var nf = D.nextFriday || {};
+      $('phTitle').textContent = 'Khotbah Jumat sedang berlangsung';
+      $('phCount').textContent = mmss;
+      $('phSub').innerHTML = (nf.khatib ? 'Khatib: <b>' + esc(nf.khatib) + '</b><br>' : '') + 'Mohon tenang dan tidak berbicara &middot; iqamah pukul ' + p.iqamah;
+    } else {
+      $('phTitle').textContent = 'Sholat ' + p.w.name + ' sedang berlangsung';
+      $('phCount').textContent = '';
+      $('phSub').textContent = 'Mohon tenang';
     }
   }
 

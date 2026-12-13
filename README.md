@@ -8,7 +8,9 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 | 2 | **Jadwal audio** | Jam tetap atau relatif waktu sholat (mis. tarhim 15 menit sebelum Subuh); setiap hari / tanggal tertentu / rentang tanggal; bisa dibatasi hari (mis. Senin & Jumat 05:00) |
 | 3 (tertinggi) | **Adzan** otomatis | Waktu sholat dihitung offline dari lokasi (default Kemenag RI); file adzan bisa dipasang sendiri per waktu |
 
-Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. Halaman ini hanya bisa dibaca dan otomatis berganti ke **tampilan khusus Jumat** (khatib, imam, muadzin, tema, dan jadwal khotbah sebulan). Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
+**Jeda iqamah & mode sholat**: setelah adzan, murotal & jadwal ditahan sampai sholat selesai, lalu dilanjutkan otomatis. Jadwal yang jatuh di dalam jeda ditunda. Menit adzan→iqamah dan lama sholat diatur per waktu (Jumat: adzan→khotbah→iqamah). Ada bel iqamah opsional, dan tombol "Akhiri jeda" kalau sholat selesai lebih cepat.
+
+Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. Halaman ini hanya bisa dibaca dan menampilkan hitung mundur iqamah, "khotbah sedang berlangsung", dan layar redup saat sholat; otomatis berganti ke **tampilan khusus Jumat** (khatib, imam, muadzin, tema, dan jadwal khotbah sebulan). Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
 
 ## Instal
 Unduh dari halaman **[Releases](https://github.com/AfinMuh/Murotal_Adzan/releases/latest)**:

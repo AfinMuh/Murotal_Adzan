@@ -40,6 +40,7 @@ class Player {
     this.onLog = onLog || (() => {});
     this.murotalOpts = { loop: true, shuffle: false, volume: 80, resumeAfterInterrupt: true };
     this.top = 0;
+    this.quiet = false; // jeda sholat: hanya level 3 (adzan/bel iqamah) yang boleh berbunyi
     for (const c of Object.values(this.ch)) {
       c.el.addEventListener('ended', () => this.next(c.level, true));
       c.el.addEventListener('error', () => this.handleError(c));
@@ -94,6 +95,15 @@ class Player {
     if (c.playing && this.top === 1) c.el.volume = this.targetVolume(c);
   }
 
+  /** Jeda sholat aktif/nonaktif. Saat aktif murotal & jadwal ditahan, lalu lanjut setelahnya. */
+  setQuiet(on) {
+    on = !!on;
+    if (on === this.quiet) return;
+    this.quiet = on;
+    this.onLog(on ? 'Jeda sholat dimulai — murotal & jadwal ditahan' : 'Jeda sholat selesai');
+    this.arbitrate();
+  }
+
   togglePause(level) {
     const c = this.ch[level];
     if (!c.active) return;
@@ -140,7 +150,7 @@ class Player {
   seek(level, t) { const c = this.ch[level]; if (c.loaded) c.el.currentTime = t; }
 
   state() {
-    const s = { top: this.top, channels: {} };
+    const s = { top: this.top, quiet: this.quiet, channels: {} };
     for (const c of Object.values(this.ch)) {
       s.channels[c.level] = {
         active: c.active, held: c.held, title: c.title, idx: c.idx, count: c.queue.length,
@@ -172,17 +182,17 @@ class Player {
   }
 
   arbitrate() {
-    const top = [3, 2, 1].find((l) => this.ch[l].active && !this.ch[l].held) || 0;
+    const top = [3, 2, 1].find((l) => this.ch[l].active && !this.ch[l].held && (!this.quiet || l === 3)) || 0;
     const prevTop = this.top;
     this.top = top;
     for (const c of Object.values(this.ch)) {
       if (c.level === top) continue;
       if (c.playing) {
         // Murotal yang disela: lanjut nanti, atau berhenti jika opsi "lanjutkan" dimatikan.
-        if (c.level === 1 && top > 1 && !this.murotalOpts.resumeAfterInterrupt && !c.held) {
+        if (c.level === 1 && (top > 1 || this.quiet) && !this.murotalOpts.resumeAfterInterrupt && !c.held) {
           this.clear(c);
         } else {
-          this.pauseEl(c, top > c.level ? this.getFadeMs() : 0);
+          this.pauseEl(c, top > c.level || this.quiet ? this.getFadeMs() : 0);
         }
       }
     }
@@ -192,7 +202,8 @@ class Player {
         c.el.src = toFileUrl(c.item.path);
         c.loaded = true;
       }
-      const resumed = prevTop !== top && prevTop > top; // kembali setelah disela
+      // kembali setelah disela / setelah jeda sholat -> naikkan volume perlahan
+      const resumed = (prevTop !== top && prevTop > top) || (c.loaded && c.el.currentTime > 0 && !c.playing);
       this.playEl(c, resumed ? this.getFadeMs() : Math.min(300, this.getFadeMs()));
     }
     this.onChange(this.state());

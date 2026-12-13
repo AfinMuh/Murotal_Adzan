@@ -1,7 +1,7 @@
 {
   "name": "suara-masjid",
   "productName": "Suara Masjid",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Pemutar murotal, jadwal audio, dan adzan otomatis dengan layar jadwal sholat publik",
   "main": "src/main.js",
   "author": "Suara Masjid",

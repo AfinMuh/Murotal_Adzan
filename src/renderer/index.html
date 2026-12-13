@@ -17,6 +17,7 @@
       <button data-tab="murotal">Murotal <span class="lv lv1">1</span></button>
       <button data-tab="jadwal">Jadwal Audio <span class="lv lv2">2</span></button>
       <button data-tab="adzan">Adzan &amp; Lokasi <span class="lv lv3">3</span></button>
+      <button data-tab="iqamah">Iqamah &amp; Sholat</button>
       <button data-tab="khotbah">Khotbah Jumat</button>
       <button data-tab="publik">Layar Publik</button>
       <button data-tab="setelan">Pengaturan</button>
@@ -41,7 +42,13 @@
       <button class="btn danger" id="stopAll" title="Hentikan semua suara">■ Stop semua</button>
     </section>
 
+    <section class="phasebar" id="phaseBar" hidden>
+      <div><b id="phaseTitle"></b> <span id="phaseCount"></span><small id="phaseNote"></small></div>
+      <button class="btn small" id="phaseEnd">Akhiri jeda sekarang</button>
+    </section>
+
     <section class="tab on" id="tab-home"></section>
+    <section class="tab" id="tab-iqamah"></section>
     <section class="tab" id="tab-murotal"></section>
     <section class="tab" id="tab-jadwal"></section>
     <section class="tab" id="tab-adzan"></section>

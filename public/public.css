@@ -85,3 +85,19 @@ body {
   .jumat { grid-template-columns: 1fr; }
   .friday-mini { max-width: none; width: 100%; }
 }
+
+/* Mode sholat */
+.phase { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; padding: 4vw;
+  background: radial-gradient(circle at 50% 40%, var(--bg2), var(--bg1)); color: var(--text); }
+.phase[hidden] { display: none; }
+.ph-clock { position: absolute; top: 3vh; right: 3vw; font-size: clamp(20px, 3vw, 60px); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.ph-title { font-size: clamp(24px, 4vw, 90px); color: var(--accent); font-weight: 700; }
+.ph-count { font-size: clamp(80px, 18vw, 380px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.ph-sub { font-size: clamp(16px, 2.2vw, 48px); color: var(--muted); max-width: 80vw; }
+.ph-sub b { color: var(--text); }
+/* sholat berlangsung: sangat redup agar tidak mengganggu jamaah */
+.phase.sholat { background: #000; }
+.phase.sholat .ph-title { color: #6b6150; font-size: clamp(20px, 3vw, 64px); }
+.phase.sholat .ph-sub, .phase.sholat .ph-clock { color: #3c3c3c; }
+.phase.sholat .ph-count { display: none; }
+.phase.khotbah .ph-count { font-size: clamp(60px, 11vw, 240px); }

@@ -2,6 +2,7 @@
 // Level prioritas: 1 = murotal, 2 = jadwal, 3 = adzan (lebih tinggi menyela yang lebih rendah).
 const { timesFor, ymd, hm, pad, NAMES } = require('./prayer');
 const { PRAYERS } = require('./store');
+const { windowsFor, phaseAt } = require('./iqamah');
 
 const LEVEL = { MUROTAL: 1, SCHEDULE: 2, ADZAN: 3 };
 
@@ -37,9 +38,13 @@ function scheduleTimesOn(s, d, prayerHHMM) {
 }
 
 class Scheduler {
-  constructor(store, fire) {
+  constructor(store, fire, onPhase) {
     this.store = store;
     this.fire = fire; // fire(level, payload)
+    this.onPhase = onPhase || (() => {}); // dipanggil saat fase jeda sholat berubah
+    this.phaseKey = '';
+    this.phase = null;
+    this.skipUntil = 0; // "Akhiri jeda" manual: abaikan jendela yang berakhir sebelum waktu ini
     this.lastMinute = '';
     this.cache = { date: '', times: null };
   }
@@ -57,8 +62,37 @@ class Scheduler {
     return this.cache.times;
   }
 
+  /** Jendela jeda hari ini. */
+  windowsToday(now = new Date()) {
+    return windowsFor(this.store.get(), now, this.prayerToday(now));
+  }
+
+  /** Fase jeda sholat saat ini (null jika tidak sedang jeda). */
+  currentPhase(now = new Date()) {
+    const ph = phaseAt(this.windowsToday(now), now.getTime());
+    if (ph && ph.endAt <= this.skipUntil) return null;
+    return ph;
+  }
+
+  /** Akhiri jeda yang sedang berjalan (mis. sholat selesai lebih cepat). */
+  endPhaseNow() {
+    if (this.phase) this.skipUntil = this.phase.endAt;
+    this.checkPhase(new Date());
+  }
+
+  checkPhase(now) {
+    const ph = this.currentPhase(now);
+    const key = ph ? `${ph.key}|${ph.adzanAt}|${ph.phase}` : '';
+    if (key !== this.phaseKey) {
+      this.phaseKey = key;
+      this.phase = ph;
+      this.onPhase(ph);
+    }
+  }
+
   tick() {
     const now = new Date();
+    this.checkPhase(now);
     const minute = `${ymd(now)} ${hm(now)}`;
     if (minute === this.lastMinute) return;
     // Jangan "mengejar" menit yang terlewat (mis. PC baru bangun dari sleep) — hanya menit sekarang.
@@ -83,7 +117,16 @@ class Scheduler {
       });
     }
 
-    // Jadwal audio
+    // Bel iqamah
+    const iq = data.iqamah || {};
+    if (iq.bellFile) {
+      for (const w of this.windowsToday(now)) {
+        if (w.iqamah !== cur || w.iqamahAt === w.adzanAt || w.endAt <= this.skipUntil) continue;
+        this.fire(LEVEL.ADZAN, { title: `Iqamah ${w.name}`, items: [{ path: iq.bellFile, title: `Iqamah ${w.name}`, volume: iq.bellVolume ?? 100 }] });
+      }
+    }
+
+    // Jadwal audio (jika jatuh saat jeda sholat, pemutar menundanya sampai jeda selesai)
     for (const s of data.schedules || []) {
       if (!s.enabled || !(s.files || []).length) continue;
       if (!scheduleMatchesDate(s, now)) continue;
@@ -109,6 +152,9 @@ class Scheduler {
         if (!cfg.enabled || !(cfg.file || data.adzan.defaultFile)) continue;
         if (p === 'dhuhr' && d.getDay() === 5 && !data.adzan.jumatDhuhr) continue;
         out.push({ at: `${ymd(d)} ${pt.hhmm[p]}`, level: LEVEL.ADZAN, title: `Adzan ${p === 'dhuhr' && d.getDay() === 5 ? 'Jumat' : NAMES[p]}` });
+      }
+      if ((data.iqamah || {}).bellFile) {
+        for (const w of windowsFor(data, d, pt)) if (w.iqamahAt > w.adzanAt) out.push({ at: `${ymd(d)} ${w.iqamah}`, level: LEVEL.ADZAN, title: `Iqamah ${w.name}` });
       }
       for (const s of data.schedules || []) {
         if (!s.enabled || !(s.files || []).length || !scheduleMatchesDate(s, d)) continue;

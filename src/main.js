@@ -8,6 +8,7 @@ const { Scheduler } = require('./scheduler');
 const { createPublicServer, lanAddresses } = require('./server');
 const { Tunnel } = require('./tunnel');
 const { Updater } = require('./updater');
+const { windowsFor } = require('./iqamah');
 const { timesFor, METHODS, ymd } = require('./prayer');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -189,6 +190,17 @@ function registerIpc() {
   ipcMain.handle('app:openExternal', (_e, url) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
   });
+  ipcMain.handle('phase:get', () => (scheduler ? scheduler.currentPhase() : null));
+  ipcMain.handle('phase:end', () => { scheduler.endPhaseNow(); return true; });
+  ipcMain.handle('iqamah:windows', (_e, startYmd, days) => {
+    const [y, m, d] = startYmd.split('-').map(Number);
+    const out = [];
+    for (let i = 0; i < days; i++) {
+      const day = new Date(y, m - 1, d + i);
+      out.push({ date: ymd(day), windows: windowsFor(store.get(), day, timesFor(store.get().location, day)) });
+    }
+    return out;
+  });
   ipcMain.handle('update:status', () => updater.status());
   ipcMain.handle('update:check', () => updater.check());
   ipcMain.handle('update:install', () => updater.install());
@@ -209,7 +221,7 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
   startServer();
-  scheduler = new Scheduler(store, (level, payload) => send('player:trigger', level, payload));
+  scheduler = new Scheduler(store, (level, payload) => send('player:trigger', level, payload), (ph) => send('phase:changed', ph));
   scheduler.start();
   updater = new Updater({
     app,

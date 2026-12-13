@@ -71,8 +71,8 @@ function renderNowbar(s) {
   $('#nowTime').textContent = top ? `${fmtDur(top.current)} / ${fmtDur(top.duration)}` : '';
   $('#lanes').innerHTML = [1, 2, 3].map((l) => {
     const c = s.channels[l];
-    const st = c.active ? (c.held ? 'dijeda' : l === s.top ? 'diputar' : 'menunggu') : '–';
-    return `<span class="lane l${l} ${c.active ? 'active' : ''} ${l === s.top ? 'top' : ''}">${LEVEL_NAME[l]}: ${st}</span>`;
+    const st = c.active ? (c.held ? 'dijeda' : l === s.top ? 'diputar' : s.quiet && l < 3 ? 'ditahan (sholat)' : 'menunggu') : '–';
+    return `<span class="lane l${l} ${c.active ? 'active' : ''} ${l === s.top ? 'top' : ''} ${s.quiet && l < 3 && c.active ? 'quiet' : ''}">${LEVEL_NAME[l]}: ${st}</span>`;
   }).join('');
   [1, 2, 3].forEach((l) => $(`#v${l}`).classList.toggle('show', l === s.top && s.channels[l].hasVideo));
   if (s.title !== lastReported) { lastReported = s.title; api.reportPlayer({ title: s.title }); }
@@ -96,6 +96,7 @@ function murotalOpts() {
 }
 function playMurotal(i = 0) {
   if (!D.murotal.playlist.length) return toast('Playlist murotal masih kosong.');
+  if (PHASE) toast(`Sedang jeda sholat — murotal mulai setelah ${PHASE.end}.`);
   player.startMurotal(D.murotal.playlist, murotalOpts(), i);
 }
 
@@ -139,7 +140,89 @@ $('#nav').addEventListener('click', (e) => {
   render();
 });
 function render() {
-  ({ home: renderHome, murotal: renderMurotal, jadwal: renderJadwal, adzan: renderAdzan, khotbah: renderKhotbah, publik: renderPublik, setelan: renderSetelan })[currentTab]();
+  ({ home: renderHome, iqamah: renderIqamah, murotal: renderMurotal, jadwal: renderJadwal, adzan: renderAdzan, khotbah: renderKhotbah, publik: renderPublik, setelan: renderSetelan })[currentTab]();
+}
+
+// ---------------- MODE SHOLAT (jeda iqamah) ----------------
+let PHASE = null;
+const PHASE_TEXT = { iqamah: 'Menuju iqamah', khotbah: 'Khotbah Jumat berlangsung · iqamah', sholat: 'Sholat berlangsung' };
+function setPhase(ph) {
+  PHASE = ph;
+  player.setQuiet(!!ph);
+  $('#phaseBar').hidden = !ph;
+  if (ph) {
+    $('#phaseTitle').textContent = `${PHASE_TEXT[ph.phase]} ${ph.name}`;
+    $('#phaseNote').textContent = `Murotal & jadwal ditahan sampai ${ph.end}, lalu dilanjutkan otomatis.`;
+  }
+  updatePhaseCount();
+  if (currentTab === 'iqamah') renderIqamah();
+}
+function updatePhaseCount() {
+  if (!PHASE) return;
+  const target = PHASE.phase === 'sholat' ? PHASE.endAt : PHASE.iqamahAt;
+  const s = Math.max(0, Math.round((target - Date.now()) / 1000));
+  const label = PHASE.phase === 'sholat' ? 'selesai' : 'iqamah';
+  $('#phaseCount').textContent = `${label} ${PHASE.phase === 'sholat' ? PHASE.end : PHASE.iqamah} · −${Math.floor(s / 60)}:${pad(s % 60)}`;
+}
+setInterval(updatePhaseCount, 1000);
+api.on('phase:changed', setPhase);
+$('#phaseEnd').onclick = () => { if (confirm('Akhiri jeda sholat sekarang? Murotal & jadwal yang tertahan akan langsung lanjut.')) api.endPhase(); };
+
+// ---------------- IQAMAH & SHOLAT ----------------
+async function renderIqamah() {
+  const el = $('#tab-iqamah');
+  const Q = D.iqamah;
+  const [today] = await api.iqamahWindows(ymd(new Date()), 1);
+  const byKey = Object.fromEntries(today.windows.map((w) => [w.jumat ? 'jumat' : w.key, w]));
+  const isFri = new Date().getDay() === 5;
+  const rows = [...PRAYER_KEYS, 'jumat'];
+  const label = (k) => (k === 'jumat' ? 'Jumat <small class="hint">(adzan → khotbah → iqamah)</small>' : PNAME[k]);
+  el.innerHTML = `
+    <h2>Jeda Iqamah &amp; Mode Sholat</h2>
+    <p class="hint">Setelah adzan, murotal dan jadwal audio <b>ditahan</b> sampai sholat selesai, lalu dilanjutkan otomatis. Jadwal yang jatuh di tengah jeda ditunda sampai jeda selesai. Adzan dan bel iqamah tetap berbunyi.</p>
+    ${PHASE ? `<div class="card" style="margin-bottom:16px;border-color:var(--gold)"><b>Sedang jeda: ${esc(PHASE_TEXT[PHASE.phase])} ${esc(PHASE.name)}</b> — sampai ${esc(PHASE.end)}</div>` : ''}
+    <div class="card">
+      <div class="row"><input type="checkbox" id="iq0" data-k="iqamah.enabled" /><label for="iq0">Aktifkan jeda iqamah &amp; mode sholat</label></div>
+      <table><tr><th>Aktif</th><th>Waktu</th><th class="num">Adzan → iqamah (menit)</th><th class="num">Lama sholat (menit)</th><th class="num">Hari ini</th></tr>
+      ${rows.map((k) => {
+        const w = byKey[k];
+        const isToday = k === 'jumat' ? isFri : !(k === 'dhuhr' && isFri);
+        return `<tr class="${PHASE && w && PHASE.adzanAt === w.adzanAt ? 'today' : ''}">
+          <td><input type="checkbox" data-k="iqamah.prayers.${k}.enabled" /></td><td>${label(k)}</td>
+          <td><input type="number" min="0" max="120" data-k="iqamah.prayers.${k}.iqamah" style="width:80px" /></td>
+          <td><input type="number" min="0" max="120" data-k="iqamah.prayers.${k}.sholat" style="width:80px" /></td>
+          <td class="num">${w && isToday ? `${w.adzan} → <b>${w.iqamah}</b> → ${w.end}` : '<span class="hint">–</span>'}</td></tr>`;
+      }).join('')}</table>
+      <p class="hint">Contoh Jumat: adzan 11:33 + 30 menit (khotbah) = iqamah 12:03, lalu sholat 15 menit, jadi jeda selesai 12:18.</p>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div class="card">
+        <h3>Bel iqamah (opsional)</h3>
+        <p class="hint">Diputar tepat pada waktu iqamah. Kosongkan jika tidak memakai bel.</p>
+        <div class="row"><span class="url" style="flex:1">${Q.bellFile ? esc(baseName(Q.bellFile)) : '<span class="hint">tidak ada</span>'}</span>
+          <button class="btn small" id="bellPick">Pilih…</button>
+          ${Q.bellFile ? '<button class="btn small" id="bellTest">▶ Coba</button><button class="btn small" id="bellClear">✕</button>' : ''}</div>
+        <div class="row"><label>Volume bel</label><input type="range" min="0" max="100" data-k="iqamah.bellVolume" /></div>
+      </div>
+      <div class="card">
+        <h3>Layar publik</h3>
+        <div class="row"><input type="checkbox" id="iq1" data-k="iqamah.showOnScreen" /><label for="iq1">Tampilkan hitung mundur iqamah &amp; layar "sholat berlangsung"</label></div>
+        <p class="hint">Pratinjau:</p>
+        <div class="row">
+          <button class="btn small" data-open="http://localhost:${STATUS.port}/?mode=iqamah">Menuju iqamah</button>
+          <button class="btn small" data-open="http://localhost:${STATUS.port}/?mode=khotbah">Khotbah Jumat</button>
+          <button class="btn small" data-open="http://localhost:${STATUS.port}/?mode=sholat">Sholat berlangsung</button>
+        </div>
+      </div>
+    </div>`;
+  bindInputs(el, () => setTimeout(renderIqamah, 50));
+  $('#bellPick').onclick = async () => {
+    const [p] = await api.pickFiles({ title: 'Pilih file bel iqamah' });
+    if (!p) return;
+    Q.bellFile = p; await save('iqamah'); renderIqamah();
+  };
+  if ($('#bellClear')) $('#bellClear').onclick = async () => { Q.bellFile = ''; await save('iqamah'); renderIqamah(); };
+  if ($('#bellTest')) $('#bellTest').onclick = () => player.trigger(3, { title: 'Coba bel iqamah', items: [{ path: Q.bellFile, title: baseName(Q.bellFile), volume: Q.bellVolume }] });
 }
 
 // ---------------- BERANDA ----------------
@@ -696,5 +779,6 @@ api.on('update:changed', (u) => {
   render();
   renderNowbar(player.state());
   log('Aplikasi dimulai');
+  setPhase(await api.getPhase());
   if (D.murotal.autoStart && D.murotal.playlist.length) playMurotal();
 })();

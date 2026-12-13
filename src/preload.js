@@ -8,6 +8,9 @@ contextBridge.exposeInMainWorld('api', {
   updateStatus: () => ipcRenderer.invoke('update:status'),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateInstall: () => ipcRenderer.invoke('update:install'),
+  getPhase: () => ipcRenderer.invoke('phase:get'),
+  endPhase: () => ipcRenderer.invoke('phase:end'),
+  iqamahWindows: (start, days) => ipcRenderer.invoke('iqamah:windows', start, days),
   pickFiles: (opts) => ipcRenderer.invoke('files:pick', opts),
   pickExe: () => ipcRenderer.invoke('files:pickExe'),
   filesExist: (paths) => ipcRenderer.invoke('files:exists', paths),
@@ -18,7 +21,7 @@ contextBridge.exposeInMainWorld('api', {
   reportPlayer: (state) => ipcRenderer.send('player:state', state),
   pathForFile: (file) => webUtils.getPathForFile(file),
   on: (channel, fn) => {
-    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed'];
+    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed', 'phase:changed'];
     if (allowed.includes(channel)) ipcRenderer.on(channel, (_e, ...args) => fn(...args));
   },
 });
