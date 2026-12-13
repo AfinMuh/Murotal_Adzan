@@ -4,6 +4,8 @@ const path = require('path');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const I18N_ID = (store) => store.get().settings.language === 'id';
+
 module.exports = async function selftest(win, store) {
   const media = process.env.SUARA_MEDIA;
   const out = process.env.SUARA_OUT;
@@ -184,6 +186,86 @@ module.exports = async function selftest(win, store) {
   await sleep(500);
   fs.writeFileSync(path.join(out, '8-edit-jadwal.png'), (await win.webContents.capturePage()).toPNG());
   await js('closeModal(); player.stopAll()');
+
+  // 9. Bahasa: aplikasi Arab (RTL), layar publik English, lalu kembali ke Indonesia
+  const { BrowserWindow } = require('electron');
+  const setLang = async (key, v) => {
+    await js(`document.querySelector('[data-tab="setelan"]').click()`);
+    await sleep(500);
+    await js(`(() => { const s = document.querySelector('[data-k="settings.${key}"]'); s.value = '${v}'; s.dispatchEvent(new Event('change')); })()`);
+    await sleep(900);
+  };
+  await setLang('language', 'ar');
+  check('Bahasa Arab: arah kanan-ke-kiri', (await js('document.documentElement.dir')) === 'rtl');
+  check('Bahasa Arab: menu diterjemahkan', (await js(`document.querySelector('[data-tab="home"] span').textContent`)) === 'الرئيسية', await js(`document.querySelector('[data-tab="home"] span').textContent`));
+  const stAr = await js('api.status()');
+  check('Bahasa Arab: judul adzan dari proses utama', stAr.upcoming.some((u) => /أذان/.test(u.title)), stAr.upcoming.slice(0, 2));
+  const hAr = await js('api.healthCheck().then(() => api.healthGet())');
+  check('Bahasa Arab: pesan kesehatan', hAr.report.items.some((i) => /[؀-ۿ]/.test(i.title)), hAr.report.items.map((i) => i.title).slice(0, 3));
+  const adl = await fetch(`http://127.0.0.1:${store.get().settings.adminPort}/api/lang`).then((r) => r.json()).catch((e) => ({ e: e.message }));
+  check("Panel HP ikut bahasa aplikasi", adl.lang === "ar", adl);
+  // Panel HP (ukuran ponsel) dalam bahasa Arab: login di jendela tersembunyi
+  {
+    const pw = new BrowserWindow({ show: false, width: 390, height: 844 });
+    const AB2 = 'http://127.0.0.1:' + store.get().settings.adminPort;
+    await pw.loadURL(AB2 + '/');
+    await pw.webContents.executeJavaScript(`fetch('/api/login', { method: 'POST', headers: { 'X-Suara-Masjid': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: '482913' }) }).then((r) => r.status)`);
+    await pw.loadURL(AB2 + '/');
+    await sleep(1800);
+    const pdir = await pw.webContents.executeJavaScript('document.documentElement.dir + "|" + document.querySelector(".tabs button span[data-i18n]").textContent');
+    check('Panel HP: Arab & RTL', /^rtl\|/.test(pdir) && !/Beranda/.test(pdir), pdir);
+    fs.writeFileSync(path.join(out, 'hp-ar-home.png'), (await pw.webContents.capturePage()).toPNG());
+    await pw.webContents.executeJavaScript(`document.querySelector('.tabs [data-v="kas"]').click()`);
+    await sleep(1200);
+    fs.writeFileSync(path.join(out, 'hp-ar-kas.png'), (await pw.webContents.capturePage()).toPNG());
+    // HP memilih English sendiri, walau aplikasi PC berbahasa Arab
+    await pw.webContents.executeJavaScript(`(() => { const s = document.getElementById('langSel'); s.value = 'en'; s.dispatchEvent(new Event('change')); })()`);
+    await sleep(1200);
+    const pen = await pw.webContents.executeJavaScript('document.documentElement.dir + "|" + document.querySelector(".tabs button span[data-i18n]").textContent');
+    check('Panel HP: pilihan bahasa sendiri (English)', pen === 'ltr|Home', pen);
+    fs.writeFileSync(path.join(out, 'hp-en-kas.png'), (await pw.webContents.capturePage()).toPNG());
+    pw.destroy();
+  }
+  win.webContents.send('phase:changed', fakePhase('iqamah'));
+  for (const tab of ['home', 'jadwal', 'kas', 'setelan', 'iqamah']) {
+    await js(`document.querySelector('[data-tab="${tab}"]').click()`);
+    await sleep(700);
+    fs.writeFileSync(path.join(out, `ar-${tab}.png`), (await win.webContents.capturePage()).toPNG());
+  }
+  await js(`document.querySelector('[data-tab="jadwal"]').click(); editSchedule(1);`);
+  await sleep(500);
+  fs.writeFileSync(path.join(out, 'ar-edit-jadwal.png'), (await win.webContents.capturePage()).toPNG());
+  await js('closeModal()');
+  win.webContents.send('phase:changed', null);
+
+  const port = store.get().settings.publicPort;
+  const shotPublic = async (lang, mode) => {
+    const w = new BrowserWindow({ show: false, width: 1280, height: 720 });
+    await w.loadURL(`http://127.0.0.1:${port}/?mode=${mode}`);
+    await sleep(2500);
+    fs.writeFileSync(path.join(out, `publik-${lang}-${mode}.png`), (await w.webContents.capturePage()).toPNG());
+    const dir = await w.webContents.executeJavaScript('document.documentElement.dir');
+    w.destroy();
+    return dir;
+  };
+  await setLang('publicLanguage', 'en');
+  const pubEn = await fetch(`http://127.0.0.1:${port}/api/public`).then((r) => r.json());
+  check('Layar publik English', pubEn.lang === 'en' && pubEn.names.fajr === 'Fajr' && /December|January|February|March|April|May|June|July|August|September|October|November/.test(pubEn.masehi), { names: pubEn.names, masehi: pubEn.masehi, hijri: pubEn.hijri });
+  await shotPublic('en', 'biasa');
+  await shotPublic('en', 'jumat');
+  await setLang('publicLanguage', 'ar');
+  const pubAr = await fetch(`http://127.0.0.1:${port}/api/public`).then((r) => r.json());
+  check('Layar publik Arab', pubAr.lang === 'ar' && pubAr.names.fajr === 'الفجر' && /هـ$/.test(pubAr.hijri), { masehi: pubAr.masehi, hijri: pubAr.hijri });
+  check('Layar publik Arab: RTL', (await shotPublic('ar', 'biasa')) === 'rtl');
+  for (const m of ['jumat', 'iqamah', 'kas', 'sholat']) await shotPublic('ar', m);
+  await setLang('publicLanguage', 'id');
+  await setLang('language', 'en');
+  check('Bahasa English: menu', (await js(`document.querySelector('[data-tab="home"] span').textContent`)) === 'Home' && (await js('document.documentElement.dir')) === 'ltr');
+  await js(`document.querySelector('[data-tab="adzan"]').click()`);
+  await sleep(700);
+  fs.writeFileSync(path.join(out, 'en-adzan.png'), (await win.webContents.capturePage()).toPNG());
+  await setLang('language', 'id');
+  check('Kembali ke Indonesia', (await js(`document.querySelector('[data-tab="home"] span').textContent`)) === 'Beranda' && I18N_ID(store));
 
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
   // 8. Penjaga: tampilan crash → dimuat ulang otomatis

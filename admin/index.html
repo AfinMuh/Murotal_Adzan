@@ -13,10 +13,10 @@
   <section id="login" class="login" hidden>
     <div class="logo">☾</div>
     <h1>Suara Masjid</h1>
-    <p class="muted">Panel pengurus. Masukkan PIN yang diatur di aplikasi PC.</p>
+    <p class="muted" data-i18n="Panel pengurus. Masukkan PIN yang diatur di aplikasi PC.">Panel pengurus. Masukkan PIN yang diatur di aplikasi PC.</p>
     <form id="loginForm" autocomplete="off">
       <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="PIN" autofocus />
-      <button class="btn primary big" type="submit">Masuk</button>
+      <button class="btn primary big" type="submit" data-i18n="Masuk@login">Masuk</button>
       <p id="loginErr" class="err"></p>
     </form>
   </section>
@@ -25,85 +25,86 @@
   <div id="app" hidden>
     <header class="top">
       <div><b id="mosque">Suara Masjid</b><small id="clock"></small></div>
-      <button class="btn ghost small" id="logout">Keluar</button>
+      <select id="langSel" class="lang" aria-label="Language"></select>
+      <button class="btn ghost small" id="logout" data-i18n="Keluar@login">Keluar</button>
     </header>
 
     <main>
       <section class="view" id="v-home">
         <div id="healthCard" class="card health" hidden>
-          <h2>Perlu dicek di PC masjid</h2>
+          <h2 data-i18n="Perlu dicek di PC masjid">Perlu dicek di PC masjid</h2>
           <ul class="list" id="healthList"></ul>
         </div>
         <div id="phaseCard" class="card phase" hidden>
           <b id="phaseTitle"></b><small id="phaseNote"></small>
-          <button class="btn small" id="phaseEnd">Akhiri jeda sekarang</button>
+          <button class="btn small" id="phaseEnd" data-i18n="Akhiri jeda sekarang">Akhiri jeda sekarang</button>
         </div>
 
         <div class="card">
-          <h2>Sedang diputar</h2>
+          <h2 data-i18n="Sedang diputar">Sedang diputar</h2>
           <p class="now" id="nowTitle">–</p>
           <div class="lanes" id="lanes"></div>
           <div class="btnrow">
-            <button class="btn primary" id="mToggle">▶ Murotal</button>
-            <button class="btn" id="mNext" title="Surat berikutnya">⏭</button>
-            <button class="btn danger" id="stopAll">■ Stop semua</button>
+            <button class="btn primary" id="mToggle" data-i18n="▶ Murotal">▶ Murotal</button>
+            <button class="btn" id="mNext" title="Surat berikutnya" data-i18n-title="Surat berikutnya">⏭</button>
+            <button class="btn danger" id="stopAll" data-i18n="■ Stop semua">■ Stop semua</button>
           </div>
         </div>
 
         <div class="card">
-          <h2>Waktu sholat hari ini</h2>
+          <h2 data-i18n="Waktu sholat hari ini">Waktu sholat hari ini</h2>
           <div class="times" id="times"></div>
         </div>
 
         <div class="card">
-          <h2>Akan datang</h2>
+          <h2 data-i18n="Akan datang">Akan datang</h2>
           <ul class="list" id="upcoming"></ul>
         </div>
 
         <div class="card">
-          <h2>Jadwal audio</h2>
+          <h2 data-i18n="Jadwal audio">Jadwal audio</h2>
           <ul class="list" id="schedules"></ul>
         </div>
       </section>
 
       <section class="view" id="v-info" hidden>
         <div class="card">
-          <h2>Teks berjalan</h2>
+          <h2 data-i18n="Teks berjalan">Teks berjalan</h2>
           <textarea id="runText" rows="4"></textarea>
-          <button class="btn primary" id="runSave">Simpan</button>
+          <button class="btn primary" id="runSave" data-i18n="Simpan">Simpan</button>
         </div>
         <div class="card">
           <div class="monthnav"><button class="btn small" id="kmPrev">◀</button><b id="khMonth"></b><button class="btn small" id="kmNext">▶</button></div>
-          <h2>Jadwal khotbah Jumat</h2>
+          <h2 data-i18n="Jadwal khotbah Jumat">Jadwal khotbah Jumat</h2>
           <div id="khList"></div>
         </div>
       </section>
 
       <section class="view" id="v-kas" hidden>
         <div class="card">
-          <h2 id="kasLabel">Laporan kas</h2>
+          <h2 id="kasLabel" data-i18n="Laporan kas">Laporan kas</h2>
           <div class="kas-sum" id="kasSum"></div>
-          <p class="err" id="kasOff" hidden>Laporan kas belum diaktifkan di aplikasi PC, jadi belum tampil di layar.</p>
+          <p class="err" id="kasOff" hidden data-i18n="Laporan kas belum diaktifkan di aplikasi PC, jadi belum tampil di layar.">Laporan kas belum diaktifkan di aplikasi PC, jadi belum tampil di layar.</p>
         </div>
         <div class="card">
-          <h2>Tambah transaksi</h2>
-          <div class="seg"><button class="on" data-type="in">Pemasukan</button><button data-type="out">Pengeluaran</button></div>
-          <label>Tanggal<input type="date" id="tDate" /></label>
-          <label>Keterangan<input type="text" id="tDesc" placeholder="mis. Infaq Jumat" maxlength="200" /></label>
-          <label>Jumlah (Rp)<input type="text" id="tAmt" inputmode="numeric" placeholder="1.500.000" /></label>
-          <button class="btn primary big" id="tAdd">＋ Simpan transaksi</button>
+          <h2 data-i18n="Tambah transaksi">Tambah transaksi</h2>
+          <div class="seg"><button class="on" data-type="in" data-i18n="Pemasukan">Pemasukan</button><button data-type="out" data-i18n="Pengeluaran">Pengeluaran</button></div>
+          <label><span data-i18n="Tanggal">Tanggal</span><input type="date" id="tDate" /></label>
+          <label><span data-i18n="Keterangan">Keterangan</span><input type="text" id="tDesc" placeholder="mis. Infaq Jumat" data-i18n-ph="mis. Infaq Jumat" maxlength="200" /></label>
+          <label><span data-i18n="Jumlah (Rp)">Jumlah (Rp)</span><input type="text" id="tAmt" inputmode="numeric" placeholder="1.500.000" /></label>
+          <button class="btn primary big" id="tAdd" data-i18n="＋ Simpan transaksi">＋ Simpan transaksi</button>
         </div>
         <div class="card">
-          <h2>Transaksi terakhir</h2>
+          <h2 data-i18n="Transaksi terakhir">Transaksi terakhir</h2>
           <ul class="list kas" id="kasItems"></ul>
         </div>
       </section>
 
       <section class="view" id="v-poster" hidden>
         <div class="card">
-          <h2>Poster layar</h2>
-          <p class="muted">Foto/gambar dari HP dikecilkan otomatis lalu dikirim ke PC. Isi tanggal agar poster tampil hanya pada rentang itu.</p>
-          <label class="btn primary big upload">＋ Tambah poster dari galeri/kamera<input type="file" id="posterFile" accept="image/*" hidden /></label>
+          <h2 data-i18n="Poster layar">Poster layar</h2>
+          <p class="muted" data-i18n="Foto/gambar dari HP dikecilkan otomatis lalu dikirim ke PC. Isi tanggal agar poster tampil hanya pada rentang itu.">Foto/gambar dari HP dikecilkan otomatis lalu dikirim ke PC. Isi tanggal agar poster tampil hanya pada rentang itu.</p>
+          <label class="btn primary big upload">＋ <span data-i18n="Tambah poster dari galeri/kamera">Tambah poster dari galeri/kamera</span><input type="file" id="posterFile" accept="image/*" hidden /></label>
           <p class="muted" id="upMsg"></p>
         </div>
         <div id="posters"></div>
@@ -111,14 +112,15 @@
     </main>
 
     <nav class="tabs">
-      <button data-v="home" class="on"><span>⌂</span>Beranda</button>
-      <button data-v="info"><span>✎</span>Info</button>
-      <button data-v="kas"><span>Rp</span>Kas</button>
-      <button data-v="poster"><span>▣</span>Poster</button>
+      <button data-v="home" class="on"><span>⌂</span><span data-i18n="Beranda">Beranda</span></button>
+      <button data-v="info"><span>✎</span><span data-i18n="Info">Info</span></button>
+      <button data-v="kas"><span>Rp</span><span data-i18n="Kas">Kas</span></button>
+      <button data-v="poster"><span>▣</span><span data-i18n="Poster">Poster</span></button>
     </nav>
   </div>
 
   <div id="toast" class="toast" hidden></div>
+  <script src="/i18n.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

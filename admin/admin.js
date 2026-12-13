@@ -6,14 +6,39 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const T = (k, v) => I18N.t(k, v);
+  const PN = (k) => I18N.prayer(k);
   const fmtNum = (n) => new Intl.NumberFormat('id-ID').format(Math.round(+n || 0));
   const rupiah = (n) => 'Rp ' + fmtNum(n);
   const parseAmount = (s) => +String(s).replace(/[^\d]/g, '') || 0;
-  const tgl = (s) => { const [y, m, d] = s.split('-').map(Number); return `${d} ${BULAN[m - 1].slice(0, 3)} ${y}`; };
-  const LEVEL = { 1: 'Murotal', 2: 'Jadwal', 3: 'Adzan' };
+  const tgl = (s) => { const [y, m, d] = s.split('-').map(Number); return `${d} ${I18N.monthShort(m - 1)} ${y}`; };
+  const LEVEL = { get 1() { return T('Murotal'); }, get 2() { return T('Jadwal'); }, get 3() { return T('Adzan'); } };
   const PHASE_TEXT = { iqamah: 'Menuju iqamah', khotbah: 'Khotbah', sholat: 'Sholat berjamaah' };
+
+  // ---------- bahasa ----------
+  // Bawaan: bahasa aplikasi PC. Tiap HP boleh memilih sendiri (disimpan di HP ini).
+  const LS = 'suaraMasjid.lang';
+  let pcLang = 'id';
+  function applyLang() {
+    let mine = '';
+    try { mine = localStorage.getItem(LS) || ''; } catch {}
+    I18N.lang = I18N.norm(mine || pcLang);
+    document.documentElement.lang = I18N.lang;
+    document.documentElement.dir = I18N.dir();
+    $$('[data-i18n]').forEach((el) => (el.textContent = T(el.dataset.i18n)));
+    $$('[data-i18n-title]').forEach((el) => (el.title = T(el.dataset.i18nTitle)));
+    $$('[data-i18n-ph]').forEach((el) => (el.placeholder = T(el.dataset.i18nPh)));
+    $$('select.lang').forEach((sel) => {
+      sel.innerHTML = `<option value="">${esc(T('Ikuti PC'))}</option>` +
+        Object.keys(I18N.LANGS).map((k) => `<option value="${k}">${esc(I18N.LANGS[k])}</option>`).join('');
+      sel.value = mine;
+    });
+  }
+  $$('select.lang').forEach((sel) => (sel.onchange = () => {
+    try { if (sel.value) localStorage.setItem(LS, sel.value); else localStorage.removeItem(LS); } catch {}
+    applyLang();
+    if (!$('#app').hidden) { tickClock(); go(view); }
+  }));
 
   let toastT;
   function toast(msg, bad) {
@@ -30,10 +55,10 @@
     if (body instanceof Blob) opt.body = body;
     else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
     let r;
-    try { r = await fetch(url, opt); } catch { throw new Error('Tidak terhubung ke PC masjid. Pastikan HP di Wi-Fi yang sama.'); }
+    try { r = await fetch(url, opt); } catch { throw new Error(T('Tidak terhubung ke PC masjid. Pastikan HP di Wi-Fi yang sama.')); }
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401 && url !== '/api/login') { showLogin(); throw new Error('Sesi berakhir, silakan masuk lagi.'); }
-    if (!r.ok) throw new Error(j.error || `Gagal (${r.status})`);
+    if (r.status === 401 && url !== '/api/login') { showLogin(); throw new Error(T('Sesi berakhir, silakan masuk lagi.')); }
+    if (!r.ok) throw new Error(j.error ? T(j.error, j.vars) : T('Gagal ({status})', { status: r.status }));
     return j;
   }
   const act = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
@@ -78,17 +103,18 @@
     S = await call('GET', '/api/state').catch((e) => { toast(e.message, true); return null; });
     if (!S) return;
     $('#mosque').textContent = S.mosque;
+    if (S.lang && S.lang !== pcLang) { pcLang = S.lang; applyLang(); tickClock(); }
     const p = S.player || { channels: {} };
-    $('#nowTitle').textContent = p.title || 'Tidak ada yang diputar';
+    $('#nowTitle').textContent = p.title || T('Tidak ada yang diputar');
     $('#lanes').innerHTML = [1, 2, 3].map((l) => {
       const c = p.channels[l] || {};
       if (!c.active) return `<span class="lane">${LEVEL[l]}: –</span>`;
-      const st = c.held ? 'dijeda' : l === p.top ? 'diputar' : p.quiet && l < 3 ? 'ditahan' : 'menunggu';
-      return `<span class="lane on">${LEVEL[l]}: ${st}<button data-stop="${l}" title="Hentikan">✕</button></span>`;
+      const st = T(c.held ? 'dijeda' : l === p.top ? 'diputar' : p.quiet && l < 3 ? 'ditahan' : 'menunggu');
+      return `<span class="lane on">${LEVEL[l]}: ${st}<button data-stop="${l}" title="${esc(T('Hentikan'))}">✕</button></span>`;
     }).join('');
     $$('[data-stop]').forEach((b) => (b.onclick = act(async () => { await call('POST', '/api/control', { cmd: 'stop', level: +b.dataset.stop }); refreshSoon(); })));
     const m = (p.channels[1] || {});
-    $('#mToggle').textContent = m.active && !m.held ? '⏸ Jeda' : '▶ Murotal';
+    $('#mToggle').textContent = m.active && !m.held ? '⏸ ' + T('Jeda') : '▶ ' + T('Murotal');
     $('#mNext').disabled = !m.active;
 
     const hp = (S.health && S.health.items) || [];
@@ -99,52 +125,52 @@
     const ph = S.phase;
     $('#phaseCard').hidden = !ph;
     if (ph) {
-      $('#phaseTitle').textContent = `${PHASE_TEXT[ph.phase] || ph.phase} ${ph.name}`;
-      $('#phaseNote').textContent = `Murotal & jadwal ditahan sampai ${ph.end}.`;
+      $('#phaseTitle').textContent = `${T(PHASE_TEXT[ph.phase] || ph.phase)} ${PN(ph.jumat ? 'jumat' : ph.key)}`;
+      $('#phaseNote').textContent = T('Murotal & jadwal ditahan sampai {time}.', { time: ph.end });
     }
 
     const keys = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
     const nowHm = `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
     const next = keys.find((k) => k !== 'imsak' && k !== 'sunrise' && S.times[k] > nowHm);
     const isFri = new Date().getDay() === 5;
-    $('#times').innerHTML = keys.map((k) => `<div class="${k === next ? 'next' : ''}"><small>${k === 'dhuhr' && isFri ? 'Jumat' : S.names[k]}</small><b>${S.times[k]}</b></div>`).join('');
+    $('#times').innerHTML = keys.map((k) => `<div class="${k === next ? 'next' : ''}"><small>${PN(k === 'dhuhr' && isFri ? 'jumat' : k)}</small><b>${S.times[k]}</b></div>`).join('');
 
     const today = S.today;
     $('#upcoming').innerHTML = S.upcoming.map((u) => {
       const [d, t] = u.at.split(' ');
-      const when = d === today ? t : d === ymd(new Date(Date.now() + 86400000)) ? `Besok ${t}` : `${HARI[new Date(d + 'T12:00').getDay()]} ${t}`;
+      const when = d === today ? t : d === ymd(new Date(Date.now() + 86400000)) ? `${T('Besok')} ${t}` : `${I18N.day(new Date(d + 'T12:00').getDay())} ${t}`;
       return `<li><div class="grow">${esc(u.title)}<small>${LEVEL[u.level]}</small></div><b>${when}</b></li>`;
-    }).join('') || '<li class="muted">Tidak ada dalam 24 jam ke depan.</li>';
+    }).join('') || `<li class="muted">${esc(T('Tidak ada dalam 24 jam ke depan.'))}</li>`;
 
-    $('#schedules').innerHTML = S.schedules.map((s) => `<li><div class="grow">${esc(s.name || 'Jadwal')}</div>
-      <button class="btn small" data-play="${esc(s.id)}">▶ Putar</button>
-      <label class="sw" title="Aktif"><input type="checkbox" data-sch="${esc(s.id)}" ${s.enabled ? 'checked' : ''} /><span></span></label></li>`).join('') || '<li class="muted">Belum ada jadwal. Buat di aplikasi PC.</li>';
+    $('#schedules').innerHTML = S.schedules.map((s) => `<li><div class="grow">${esc(s.name || T('Jadwal'))}</div>
+      <button class="btn small" data-play="${esc(s.id)}">▶ ${esc(T('Putar'))}</button>
+      <label class="sw" title="${esc(T('Aktif'))}"><input type="checkbox" data-sch="${esc(s.id)}" ${s.enabled ? 'checked' : ''} /><span></span></label></li>`).join('') || `<li class="muted">${esc(T('Belum ada jadwal. Buat di aplikasi PC.'))}</li>`;
     $$('[data-sch]').forEach((i) => (i.onchange = act(async () => {
       await call('POST', '/api/schedules/' + i.dataset.sch, { enabled: i.checked });
-      toast(i.checked ? 'Jadwal diaktifkan' : 'Jadwal dinonaktifkan');
+      toast(T(i.checked ? 'Jadwal diaktifkan' : 'Jadwal dinonaktifkan'));
       loadHome();
     })));
     $$('[data-play]').forEach((b) => (b.onclick = act(async () => {
-      if (!confirm('Putar jadwal ini sekarang di masjid?')) return;
+      if (!confirm(T('Putar jadwal ini sekarang di masjid?'))) return;
       await call('POST', '/api/control', { cmd: 'schedule-play', id: b.dataset.play });
-      toast('Diputar di PC masjid');
+      toast(T('Diputar di PC masjid'));
       refreshSoon();
     })));
   }
   const refreshSoon = () => setTimeout(() => view === 'home' && loadHome(), 900);
   $('#mToggle').onclick = act(async () => {
-    if (S && !S.murotal.count) return toast('Playlist murotal masih kosong di PC.', true);
+    if (S && !S.murotal.count) return toast(T('Playlist murotal masih kosong di PC.'), true);
     await call('POST', '/api/control', { cmd: 'murotal-toggle' });
     refreshSoon();
   });
   $('#mNext').onclick = act(async () => { await call('POST', '/api/control', { cmd: 'murotal-next' }); refreshSoon(); });
   $('#stopAll').onclick = act(async () => {
-    if (!confirm('Hentikan semua suara (murotal, jadwal, dan adzan) sekarang?')) return;
+    if (!confirm(T('Hentikan semua suara (murotal, jadwal, dan adzan) sekarang?'))) return;
     await call('POST', '/api/control', { cmd: 'stop-all' });
     refreshSoon();
   });
   $('#phaseEnd').onclick = act(async () => {
-    if (!confirm('Akhiri jeda sholat sekarang? Murotal & jadwal yang tertahan langsung lanjut.')) return;
+    if (!confirm(T('Akhiri jeda sholat sekarang? Murotal & jadwal yang tertahan langsung lanjut.'))) return;
     await call('POST', '/api/control', { cmd: 'end-phase' });
     refreshSoon();
   });
@@ -159,32 +185,32 @@
   $('#runSave').onclick = act(async () => {
     await call('POST', '/api/running-text', { text: $('#runText').value });
     if (S) S.runningText = $('#runText').value;
-    toast('Teks berjalan disimpan');
+    toast(T('Teks berjalan disimpan'));
   });
   async function loadKhotbah() {
     const key = `${khMonth.getFullYear()}-${pad(khMonth.getMonth() + 1)}`;
-    $('#khMonth').textContent = `${BULAN[khMonth.getMonth()]} ${khMonth.getFullYear()}`;
+    $('#khMonth').textContent = `${I18N.month(khMonth.getMonth())} ${khMonth.getFullYear()}`;
     const r = await call('GET', '/api/khotbah?month=' + key).catch((e) => { toast(e.message, true); return null; });
     if (!r) return;
     $('#khList').innerHTML = r.fridays.map((f) => `<div class="kh" data-date="${f.date}">
-      <b>Jumat, ${tgl(f.date)}</b>
+      <b>${esc(PN('jumat'))}, ${tgl(f.date)}</b>
       <div class="g">
-        <input data-f="khatib" placeholder="Khatib" value="${esc(f.khatib)}" />
-        <input data-f="imam" placeholder="Imam" value="${esc(f.imam)}" />
-        <input data-f="muadzin" placeholder="Muadzin" value="${esc(f.muadzin)}" />
-        <input data-f="tema" placeholder="Tema" value="${esc(f.tema)}" />
+        <input data-f="khatib" placeholder="${esc(T('Khatib'))}" value="${esc(f.khatib)}" />
+        <input data-f="imam" placeholder="${esc(T('Imam'))}" value="${esc(f.imam)}" />
+        <input data-f="muadzin" placeholder="${esc(T('Muadzin'))}" value="${esc(f.muadzin)}" />
+        <input data-f="tema" placeholder="${esc(T('Tema'))}" value="${esc(f.tema)}" />
       </div>
-      <button class="btn small" data-khsave>Simpan</button> <span class="muted" data-st></span>
+      <button class="btn small" data-khsave>${esc(T('Simpan'))}</button> <span class="muted" data-st></span>
     </div>`).join('');
     $$('[data-khsave]').forEach((b) => (b.onclick = act(async () => {
       const box = b.closest('.kh');
       const body = { date: box.dataset.date };
       $$('[data-f]', box).forEach((i) => (body[i.dataset.f] = i.value));
       await call('POST', '/api/khotbah', body);
-      $('[data-st]', box).textContent = '✓ tersimpan';
+      $('[data-st]', box).textContent = '✓ ' + T('tersimpan');
       $('[data-st]', box).className = 'ok';
     })));
-    $$('.kh input').forEach((i) => (i.oninput = () => { const st = $('[data-st]', i.closest('.kh')); st.textContent = 'belum disimpan'; st.className = 'muted'; }));
+    $$('.kh input').forEach((i) => (i.oninput = () => { const st = $('[data-st]', i.closest('.kh')); st.textContent = T('belum disimpan'); st.className = 'muted'; }));
   }
   $('#kmPrev').onclick = () => { khMonth = new Date(khMonth.getFullYear(), khMonth.getMonth() - 1, 1); loadKhotbah(); };
   $('#kmNext').onclick = () => { khMonth = new Date(khMonth.getFullYear(), khMonth.getMonth() + 1, 1); loadKhotbah(); };
@@ -198,33 +224,33 @@
     const r = await call('GET', '/api/kas').catch((e) => { toast(e.message, true); return null; });
     if (!r) return;
     const s = r.summary;
-    $('#kasLabel').textContent = `Laporan kas · ${s.label}`;
+    $('#kasLabel').textContent = `${T('Laporan kas')} · ${kasLabel(s)}`;
     $('#kasOff').hidden = r.enabled;
-    $('#kasSum').innerHTML = `<div><small>Saldo awal</small><b>${rupiah(s.saldoAwal)}</b></div>
-      <div class="in"><small>Pemasukan</small><b>${rupiah(s.masuk)}</b></div>
-      <div class="out"><small>Pengeluaran</small><b>${rupiah(s.keluar)}</b></div>
-      <div class="end"><small>Saldo akhir</small><b>${rupiah(s.saldoAkhir)}</b></div>`;
+    $('#kasSum').innerHTML = `<div><small>${T('Saldo awal')}</small><b>${rupiah(s.saldoAwal)}</b></div>
+      <div class="in"><small>${T('Pemasukan')}</small><b>${rupiah(s.masuk)}</b></div>
+      <div class="out"><small>${T('Pengeluaran')}</small><b>${rupiah(s.keluar)}</b></div>
+      <div class="end"><small>${T('Saldo akhir')}</small><b>${rupiah(s.saldoAkhir)}</b></div>`;
     $('#kasItems').innerHTML = r.items.map((x) => `<li><div class="grow">${esc(x.desc)}<small>${tgl(x.date)}</small></div>
       <span class="amt ${x.type === 'out' ? 'out' : 'in'}">${x.type === 'out' ? '−' : '+'} ${rupiah(x.amount)}</span>
-      <button class="x" data-del="${esc(x.id)}" data-desc="${esc(x.desc)}" data-amt="${x.amount}" title="Hapus">✕</button></li>`).join('') || '<li class="muted">Belum ada transaksi.</li>';
+      <button class="x" data-del="${esc(x.id)}" data-desc="${esc(x.desc)}" data-amt="${x.amount}" title="${esc(T('Hapus'))}">✕</button></li>`).join('') || `<li class="muted">${esc(T('Belum ada transaksi.'))}</li>`;
     $$('[data-del]').forEach((b) => (b.onclick = act(async () => {
-      if (!confirm(`Hapus transaksi "${b.dataset.desc}" (${rupiah(b.dataset.amt)})?`)) return;
+      if (!confirm(T('Hapus transaksi "{desc}" ({amount})?', { desc: b.dataset.desc, amount: rupiah(b.dataset.amt) }))) return;
       await call('DELETE', '/api/kas/' + b.dataset.del);
-      toast('Transaksi dihapus');
+      toast(T('Transaksi dihapus'));
       loadKas();
     })));
   }
   $('#tAdd').onclick = act(async () => {
     const body = { date: $('#tDate').value, desc: $('#tDesc').value.trim(), amount: parseAmount($('#tAmt').value), type: tType };
-    if (!body.date) return toast('Isi tanggal.', true);
-    if (!body.desc) return toast('Isi keterangan.', true);
-    if (!body.amount) return toast('Isi jumlah.', true);
+    if (!body.date) return toast(T('Isi tanggal.'), true);
+    if (!body.desc) return toast(T('Isi keterangan.'), true);
+    if (!body.amount) return toast(T('Isi jumlah.'), true);
     $('#tAdd').disabled = true;
     try {
       await call('POST', '/api/kas', body);
       $('#tDesc').value = '';
       $('#tAmt').value = '';
-      toast(`${tType === 'out' ? 'Pengeluaran' : 'Pemasukan'} ${rupiah(body.amount)} disimpan`);
+      toast(T('{type} {amount} disimpan', { type: T(tType === 'out' ? 'Pengeluaran' : 'Pemasukan'), amount: rupiah(body.amount) }));
       loadKas();
     } finally { $('#tAdd').disabled = false; }
   });
@@ -239,26 +265,26 @@
       return `<div class="card poster" data-id="${esc(p.id)}">
         <img src="${esc(p.img)}" alt="" loading="lazy" />
         <div class="body">
-          <div class="row"><b class="grow" style="flex:1">${esc(p.title || 'Poster')}</b>
-            <span class="badge ${live ? 'on' : ''}">${live ? 'tampil hari ini' : 'tidak tampil'}</span>
-            <label class="sw" title="Aktif"><input type="checkbox" data-pf="enabled" ${p.enabled !== false ? 'checked' : ''} /><span></span></label></div>
+          <div class="row"><b class="grow" style="flex:1">${esc(p.title || T('Poster'))}</b>
+            <span class="badge ${live ? 'on' : ''}">${esc(T(live ? 'tampil hari ini' : 'tidak tampil'))}</span>
+            <label class="sw" title="${esc(T('Aktif'))}"><input type="checkbox" data-pf="enabled" ${p.enabled !== false ? 'checked' : ''} /><span></span></label></div>
           <div class="dates">
-            <label>Tampil dari<input type="date" data-pf="from" value="${esc(p.from)}" /></label>
-            <label>sampai<input type="date" data-pf="to" value="${esc(p.to)}" /></label>
+            <label>${esc(T('Tampil dari'))}<input type="date" data-pf="from" value="${esc(p.from)}" /></label>
+            <label>${esc(T('sampai'))}<input type="date" data-pf="to" value="${esc(p.to)}" /></label>
           </div>
-          <button class="btn small danger" data-pdel style="margin-top:10px">Hapus poster</button>
+          <button class="btn small danger" data-pdel style="margin-top:10px">${esc(T('Hapus poster'))}</button>
         </div></div>`;
-    }).join('') || '<p class="muted" style="text-align:center">Belum ada poster.</p>';
+    }).join('') || `<p class="muted" style="text-align:center">${esc(T('Belum ada poster.'))}</p>`;
     $$('#posters [data-pf]').forEach((i) => (i.onchange = act(async () => {
       const id = i.closest('[data-id]').dataset.id;
       await call('POST', '/api/posters/' + id, { [i.dataset.pf]: i.type === 'checkbox' ? i.checked : i.value });
-      toast('Poster diperbarui');
+      toast(T('Poster diperbarui'));
       loadPosters();
     })));
     $$('#posters [data-pdel]').forEach((b) => (b.onclick = act(async () => {
-      if (!confirm('Hapus poster ini dari layar masjid?')) return;
+      if (!confirm(T('Hapus poster ini dari layar masjid?'))) return;
       await call('DELETE', '/api/posters/' + b.closest('[data-id]').dataset.id);
-      toast('Poster dihapus');
+      toast(T('Poster dihapus'));
       loadPosters();
     })));
   }
@@ -281,13 +307,13 @@
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
-    if (!/^image\//.test(f.type)) return toast('Pilih file gambar.', true);
-    $('#upMsg').textContent = 'Menyiapkan gambar…';
+    if (!/^image\//.test(f.type)) return toast(T('Pilih file gambar.'), true);
+    $('#upMsg').textContent = T('Menyiapkan gambar…');
     try {
       const blob = await shrink(f);
-      $('#upMsg').textContent = `Mengirim ${(blob.size / 1e6).toFixed(1)} MB…`;
+      $('#upMsg').textContent = T('Mengirim {mb} MB…', { mb: (blob.size / 1e6).toFixed(1) });
       await call('POST', '/api/posters', blob, { 'Content-Type': blob.type || f.type, 'X-Filename': encodeURIComponent(f.name) });
-      toast('Poster ditambahkan');
+      toast(T('Poster ditambahkan'));
       loadPosters();
     } finally { $('#upMsg').textContent = ''; }
   });
@@ -295,7 +321,7 @@
   // ---------- mulai ----------
   function tickClock() {
     const d = new Date();
-    $('#clock').textContent = `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('#clock').textContent = `${I18N.day(d.getDay())}${I18N.lang === 'ar' ? '،' : ','} ${d.getDate()} ${I18N.month(d.getMonth())} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
   async function start() {
     $('#login').hidden = true;
@@ -305,6 +331,16 @@
     clearInterval(pollT);
     pollT = setInterval(() => { tickClock(); if (view === 'home' && !document.hidden) loadHome(); }, 5000);
   }
+  function kasLabel(s) {
+    if (!s.start) return s.label;
+    const [y1, m1, d1] = s.start.split('-'), [, m2, d2] = s.end.split('-');
+    if (s.period === 'bulan') return `${I18N.month(+m1 - 1)} ${y1}`;
+    return `${T('Pekan')} ${+d1}${m1 !== m2 ? ' ' + I18N.monthShort(+m1 - 1) : ''} – ${+d2} ${I18N.monthShort(+m2 - 1)} ${s.end.slice(0, 4)}`;
+  }
+
+  // Bahasa awal: setelan HP ini, atau bahasa aplikasi PC (boleh dibaca tanpa login).
+  applyLang();
+  fetch('/api/lang', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { if (j.lang) { pcLang = j.lang; applyLang(); } }).catch(() => {});
   // Sudah login? (cookie sesi masih berlaku)
   fetch('/api/state', { credentials: 'same-origin' }).then((r) => (r.ok ? start() : showLogin())).catch(showLogin);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#app').hidden && view === 'home') loadHome(); });

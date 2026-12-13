@@ -3,7 +3,8 @@
   var KEYS = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
   var PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
   var MINOR = { imsak: 1, sunrise: 1 };
-  var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var LANG = 'id', appliedLang = '';
+  function T(k, v) { return I18N.tl(LANG, k, v); }
   var PHASE_MODES = { iqamah: 1, khotbah: 1, sholat: 1 };
   var slideIdx = 0, slideStart = Date.now(), slideKey = '';
   var mode = (location.search.match(/mode=(\w+)/) || [])[1]; // ?mode=jumat / ?mode=biasa untuk pratinjau
@@ -44,12 +45,24 @@
 
   function fmtDate(ymd) {
     var p = ymd.split('-');
-    return +p[2] + ' ' + BULAN[+p[1] - 1] + ' ' + p[0];
+    return +p[2] + ' ' + I18N.month(+p[1] - 1, LANG) + ' ' + p[0];
+  }
+  // Bahasa layar mengikuti setelan "Bahasa layar publik" di aplikasi.
+  function applyLang() {
+    LANG = I18N.norm(D.lang);
+    if (LANG === appliedLang) return;
+    appliedLang = LANG;
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = I18N.dir(LANG);
+    $('jTema').setAttribute('data-label', T('Tema'));
+    var els = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < els.length; i++) els[i].textContent = T(els[i].getAttribute('data-i18n'));
   }
 
   function draw() {
-    document.body.className = 't-' + (D.mosque.theme || 'hijau');
-    document.title = 'Jadwal Sholat — ' + D.mosque.name;
+    applyLang();
+    document.body.className = 't-' + (D.mosque.theme || 'hijau') + (LANG === 'ar' ? ' rtl' : '');
+    document.title = T('Jadwal Sholat') + ' — ' + D.mosque.name;
     $('mName').textContent = D.mosque.name;
     $('mAddr').textContent = [D.mosque.address, D.city].filter(Boolean).join(' · ');
     $('masehi').textContent = D.masehi;
@@ -68,23 +81,23 @@
     var nf = D.nextFriday;
     if (fri) {
       $('jDate').textContent = fmtDate(nf.date);
-      $('jKhatib').textContent = nf.khatib || 'Belum ditentukan';
+      $('jKhatib').textContent = nf.khatib || T('Belum ditentukan');
       $('jImam').textContent = nf.imam || '–';
       $('jMuadzin').textContent = nf.muadzin || '–';
       $('jTema').textContent = nf.tema || '';
       var m = nf.date.split('-');
-      $('jMonth').textContent = 'Jadwal Khotbah ' + BULAN[+m[1] - 1] + ' ' + m[0];
+      $('jMonth').textContent = T('Jadwal Khotbah {month}', { month: I18N.month(+m[1] - 1, LANG) + ' ' + m[0] });
       $('jList').innerHTML = D.monthFridays.map(function (f) {
         var cls = f.date === nf.date ? 'today' : f.date < nf.date ? 'past' : '';
-        return '<li class="' + cls + '">' + fmtDate(f.date) + ' — ' + esc(f.khatib || 'belum ditentukan') +
+        return '<li class="' + cls + '">' + fmtDate(f.date) + ' — ' + esc(f.khatib || T('belum ditentukan')) +
           (f.tema ? '<small>' + esc(f.tema) + '</small>' : '') + '</li>';
       }).join('');
     } else {
       var mini = $('fridayMini');
       if (nf.khatib || nf.tema) {
         mini.hidden = false;
-        mini.innerHTML = '<small>Jumat, ' + fmtDate(nf.date) + '</small>Khatib: <b>' + esc(nf.khatib || '–') + '</b>' +
-          (nf.imam ? '<br>Imam: ' + esc(nf.imam) : '') + (nf.tema ? '<br><i>' + esc(nf.tema) + '</i>' : '');
+        mini.innerHTML = '<small>' + esc(D.names.jumat) + (LANG === 'ar' ? '، ' : ', ') + fmtDate(nf.date) + '</small>' + T('Khatib') + ': <b>' + esc(nf.khatib || '–') + '</b>' +
+          (nf.imam ? '<br>' + T('Imam') + ': ' + esc(nf.imam) : '') + (nf.tema ? '<br><i>' + esc(nf.tema) + '</i>' : '');
       } else mini.hidden = true;
     }
     tick();
@@ -112,7 +125,7 @@
     var name = D.names[next.k];
     $('nextName').textContent = name;
     $('count').textContent = cd;
-    $('nextAt').textContent = (next.besok ? 'Besok ' : 'Pukul ') + next.t;
+    $('nextAt').textContent = T(next.besok ? 'Besok' : 'Pukul') + ' ' + next.t;
     $('jNextName').textContent = name;
     $('jCount').textContent = cd;
 
@@ -129,7 +142,7 @@
   // Fase jeda sholat dihitung dari jam (sama dengan aplikasi). ?mode=iqamah|khotbah|sholat untuk pratinjau.
   function currentPhase(nowS) {
     if (PHASE_MODES[mode]) {
-      var fake = { name: mode === 'khotbah' ? 'Jumat' : D.names.dhuhr, jumat: mode === 'khotbah' };
+      var fake = { key: 'dhuhr', jumat: mode === 'khotbah' };
       return { w: fake, phase: mode, left: mode === 'sholat' ? 0 : 754, iqamah: '12:03', end: '12:18' };
     }
     var list = D.iqamah || [];
@@ -151,20 +164,21 @@
     el.className = 'phase ' + p.phase;
     $('phClock').textContent = pad(w.getUTCHours()) + ':' + pad(w.getUTCMinutes());
     var left = Math.max(0, p.left);
+    var pn = p.w.jumat ? D.names.jumat : D.names[p.w.key];
     var mmss = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
     if (p.phase === 'iqamah') {
-      $('phTitle').textContent = 'Menuju Iqamah ' + p.w.name;
+      $('phTitle').textContent = T('Menuju Iqamah {prayer}', { prayer: pn });
       $('phCount').textContent = mmss;
-      $('phSub').innerHTML = 'Luruskan dan rapatkan shaf &middot; Matikan atau senyapkan HP';
+      $('phSub').innerHTML = esc(T('Luruskan dan rapatkan shaf')) + ' &middot; ' + esc(T('Matikan atau senyapkan HP'));
     } else if (p.phase === 'khotbah') {
       var nf = D.nextFriday || {};
-      $('phTitle').textContent = 'Khotbah Jumat sedang berlangsung';
+      $('phTitle').textContent = T('Khotbah Jumat sedang berlangsung');
       $('phCount').textContent = mmss;
-      $('phSub').innerHTML = (nf.khatib ? 'Khatib: <b>' + esc(nf.khatib) + '</b><br>' : '') + 'Mohon tenang dan tidak berbicara &middot; iqamah pukul ' + p.iqamah;
+      $('phSub').innerHTML = (nf.khatib ? esc(T('Khatib')) + ': <b>' + esc(nf.khatib) + '</b><br>' : '') + esc(T('Mohon tenang dan tidak berbicara')) + ' &middot; ' + esc(T('iqamah pukul {time}', { time: p.iqamah }));
     } else {
-      $('phTitle').textContent = 'Sholat ' + p.w.name + ' sedang berlangsung';
+      $('phTitle').textContent = T('Sholat {prayer} sedang berlangsung', { prayer: pn });
       $('phCount').textContent = '';
-      $('phSub').textContent = 'Mohon tenang';
+      $('phSub').textContent = T('Mohon tenang');
     }
   }
 
@@ -220,16 +234,23 @@
   function drawKas() {
     var k = D.kas;
     if (!k) return;
-    $('kasLabel').textContent = (k.period === 'bulan' ? 'Bulan ' : 'Pekan ') + k.label;
+    $('kasLabel').textContent = kasLabel(k);
     $('kasAwal').textContent = rupiah(k.saldoAwal);
     $('kasMasuk').textContent = '+ ' + rupiah(k.masuk);
     $('kasKeluar').textContent = '− ' + rupiah(k.keluar);
     $('kasAkhir').textContent = rupiah(k.saldoAkhir);
     $('kasList').innerHTML = k.recent.map(function (r) {
       var p = r.date.split('-');
-      return '<li><span>' + (+p[2]) + ' ' + BULAN[+p[1] - 1].slice(0, 3) + '</span><span>' + esc(r.desc) + '</span><span class="v ' + (r.type === 'out' ? 'out' : '') + '">' +
+      return '<li><span>' + (+p[2]) + ' ' + I18N.monthShort(+p[1] - 1, LANG) + '</span><span>' + esc(r.desc) + '</span><span class="v ' + (r.type === 'out' ? 'out' : '') + '">' +
         (r.type === 'out' ? '− ' : '+ ') + rupiah(r.amount) + '</span></li>';
-    }).join('') || '<li><span></span><span>Belum ada transaksi pada periode ini.</span></li>';
+    }).join('') || '<li><span></span><span>' + esc(T('Belum ada transaksi pada periode ini.')) + '</span></li>';
+  }
+
+  function kasLabel(k) {
+    if (!k.start) return k.label;
+    var a = k.start.split('-'), b = k.end.split('-');
+    if (k.period === 'bulan') return I18N.month(+a[1] - 1, LANG) + ' ' + a[0];
+    return T('Pekan') + ' ' + (+a[2]) + (a[1] !== b[1] ? ' ' + I18N.monthShort(+a[1] - 1, LANG) : '') + ' – ' + (+b[2]) + ' ' + I18N.monthShort(+b[1] - 1, LANG) + ' ' + b[0];
   }
 
   load();

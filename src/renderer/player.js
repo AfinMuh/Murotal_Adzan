@@ -1,7 +1,7 @@
 // Mesin pemutar 3 level. Level lebih tinggi menyela level lebih rendah;
 // setelah selesai, level lebih rendah dilanjutkan dari posisi terakhir.
 //   1 = Murotal (paling rendah) · 2 = Jadwal · 3 = Adzan (paling tinggi)
-const LEVEL_NAME = { 1: 'Murotal', 2: 'Jadwal', 3: 'Adzan' };
+const LEVEL_NAME = { get 1() { return I18N.t('Murotal'); }, get 2() { return I18N.t('Jadwal'); }, get 3() { return I18N.t('Adzan'); } };
 
 function toFileUrl(p) {
   if (/^(https?|file):/i.test(p)) return p;
@@ -57,7 +57,7 @@ class Player {
     if (!items.length) return;
     if (c.active && level > 1) {
       c.queue.push(...items); // antre setelah yang sedang diputar
-      this.onLog(`${LEVEL_NAME[level]} "${payload.title}" masuk antrean`);
+      this.onLog(I18N.t('{level} "{title}" masuk antrean', { level: LEVEL_NAME[level], title: payload.title }));
     } else {
       this.pauseEl(c, 0);
       c.queue = items;
@@ -67,7 +67,7 @@ class Player {
       c.active = true;
       c.held = false;
       c.errors = 0;
-      this.onLog(`Mulai ${LEVEL_NAME[level]}: ${c.title}`);
+      this.onLog(I18N.t('Mulai {level}: {title}', { level: LEVEL_NAME[level], title: c.title }));
     }
     this.arbitrate();
   }
@@ -81,7 +81,7 @@ class Player {
     c.queue = items;
     c.idx = Math.min(startIndex, Math.max(items.length - 1, 0));
     c.loaded = false;
-    c.title = 'Murotal';
+    c.title = LEVEL_NAME[1];
     c.active = items.length > 0;
     c.held = false;
     c.errors = 0;
@@ -100,7 +100,7 @@ class Player {
     on = !!on;
     if (on === this.quiet) return;
     this.quiet = on;
-    this.onLog(on ? 'Jeda sholat dimulai — murotal & jadwal ditahan' : 'Jeda sholat selesai');
+    this.onLog(I18N.t(on ? 'Jeda sholat dimulai — murotal & jadwal ditahan' : 'Jeda sholat selesai'));
     this.arbitrate();
   }
 
@@ -122,7 +122,7 @@ class Player {
         c.idx = 0;
         if (this.murotalOpts.shuffle) c.queue = shuffle(c.queue);
       } else {
-        this.onLog(`Selesai ${LEVEL_NAME[level]}: ${c.title}`);
+        this.onLog(I18N.t('Selesai {level}: {title}', { level: LEVEL_NAME[level], title: c.title }));
         this.clear(c);
       }
     }
@@ -140,7 +140,7 @@ class Player {
 
   stop(level) {
     const c = this.ch[level];
-    if (c.active) this.onLog(`Dihentikan: ${LEVEL_NAME[level]} ${c.title}`);
+    if (c.active) this.onLog(I18N.t('Dihentikan: {level} {title}', { level: LEVEL_NAME[level], title: c.title }));
     this.clear(c);
     this.arbitrate();
   }
@@ -243,9 +243,9 @@ class Player {
   handleError(c, e) {
     if (!c.active || !c.loaded) return;
     const it = c.item;
-    this.onLog(`Gagal memutar "${it ? it.path : '?'}"${e && e.message ? ': ' + e.message : ''}`, true);
+    this.onLog(I18N.t('Gagal memutar "{file}"', { file: it ? it.path : '?' }) + (e && e.message ? ': ' + e.message : ''), true);
     c.errors++;
-    if (c.errors >= c.queue.length) { this.onLog(`Semua file ${LEVEL_NAME[c.level]} gagal diputar — dihentikan.`, true); this.clear(c); this.arbitrate(); return; }
+    if (c.errors >= c.queue.length) { this.onLog(I18N.t('Semua file {level} gagal diputar — dihentikan.', { level: LEVEL_NAME[c.level] }), true); this.clear(c); this.arbitrate(); return; }
     setTimeout(() => this.next(c.level), 300);
   }
 }

@@ -68,6 +68,8 @@ function defaults() {
     khotbah: {}, // { 'YYYY-MM-DD': {khatib, imam, muadzin, tema, catatan} }
     settings: {
       publicPort: 8787,
+      language: 'id', // bahasa aplikasi & panel HP: id | en | ar
+      publicLanguage: 'id', // bahasa layar publik (TV)
       audioDeviceId: '', // '' = speaker bawaan sistem
       audioDeviceLabel: '',
       adminEnabled: false, // panel admin lewat HP (jaringan lokal saja)

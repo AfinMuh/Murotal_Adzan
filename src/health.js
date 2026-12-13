@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { PRAYERS } = require('./store');
 const { NAMES, ymd, hm } = require('./prayer');
+const I18N = require('./i18n');
+const T = (k, v) => I18N.t(k, v);
 
 const NTP_SERVERS = ['id.pool.ntp.org', 'time.cloudflare.com', 'time.google.com', 'time.windows.com'];
 const NTP_EPOCH = 2208988800; // detik 1900 → 1970
@@ -55,8 +57,8 @@ async function measureClock() {
 
 function fmtOffset(ms) {
   const s = Math.round(Math.abs(ms) / 1000);
-  const t = s >= 3600 ? `${Math.floor(s / 3600)} jam ${Math.round((s % 3600) / 60)} menit` : s >= 60 ? `${Math.floor(s / 60)} menit ${s % 60} detik` : `${s} detik`;
-  return `${t} ${ms > 0 ? 'terlambat' : 'terlalu cepat'}`;
+  const d = s >= 3600 ? T('{h} jam {m} menit', { h: Math.floor(s / 3600), m: Math.round((s % 3600) / 60) }) : s >= 60 ? T('{m} menit {s} detik', { m: Math.floor(s / 60), s: s % 60 }) : T('{s} detik', { s });
+  return T(ms > 0 ? '{d} terlambat' : '{d} terlalu cepat', { d });
 }
 
 class Health {
@@ -84,12 +86,12 @@ class Health {
   async checkClock() {
     const r = await measureClock();
     if (!r) {
-      this.clock = { ...this.clock, state: 'unknown', checkedAt: Date.now(), error: 'Tidak bisa menghubungi server waktu (tidak ada internet?)' };
+      this.clock = { ...this.clock, state: 'unknown', checkedAt: Date.now(), error: 'Tidak bisa menghubungi server waktu (tidak ada internet?)' }; // kunci; diterjemahkan saat ditampilkan
       return this.clock;
     }
     const abs = Math.abs(r.offsetMs);
     const state = abs >= CLOCK_ERR_MS ? 'err' : abs >= CLOCK_WARN_MS ? 'warn' : 'ok';
-    if (state !== 'ok' && this.clock.state === 'ok') this.d.log.add(state, `Jam PC ${fmtOffset(r.offsetMs)} dibanding jam internet`);
+    if (state !== 'ok' && this.clock.state === 'ok') this.d.log.add(state, T('Jam PC {d} dibanding jam internet', { d: fmtOffset(r.offsetMs) }));
     this.clock = { state, offsetMs: r.offsetMs, source: r.source, checkedAt: Date.now() };
     return this.clock;
   }
@@ -97,16 +99,16 @@ class Health {
   setAudio(a) {
     const was = this.audio.found;
     this.audio = { ...this.audio, ...a };
-    if (was && !this.audio.found) this.d.log.add('err', `Speaker "${this.audio.label}" tidak ditemukan — suara dialihkan ke speaker bawaan`);
-    if (!was && this.audio.found) this.d.log.add('info', `Speaker "${this.audio.label}" tersambung kembali`);
+    if (was && !this.audio.found) this.d.log.add('err', T('Speaker "{name}" tidak ditemukan — suara dialihkan ke speaker bawaan', { name: this.audio.label }));
+    if (!was && this.audio.found) this.d.log.add('info', T('Speaker "{name}" tersambung kembali', { name: this.audio.label }));
     this.rebuild();
   }
 
   noteSleep(from, to) {
     const missed = this.d.upcomingBetween(from, to);
     this.sleep = { from, to, missed };
-    this.d.log.add(missed.length ? 'err' : 'warn', `PC tidur ${new Date(from).toLocaleString('id-ID')} – ${new Date(to).toLocaleTimeString('id-ID')}`
-      + (missed.length ? `; terlewat: ${missed.map((m) => `${m.title} ${m.at.slice(11)}`).join(', ')}` : ''));
+    this.d.log.add(missed.length ? 'err' : 'warn', T('PC tidur {from} – {to}', { from: new Date(from).toLocaleString(I18N.locale()), to: new Date(to).toLocaleTimeString(I18N.locale()) })
+      + (missed.length ? '; ' + T('terlewat:') + ' ' + missed.map((m) => `${m.title} ${m.at.slice(11)}`).join(', ') : ''));
     this.rebuild();
   }
 
@@ -135,9 +137,9 @@ class Health {
     const add = (p, label) => { if (p) out.set(p, [...(out.get(p) || []), label]); };
     for (const k of PRAYERS) {
       const c = data.adzan.prayers[k] || {};
-      if (c.enabled) add(c.file || data.adzan.defaultFile, `Adzan ${NAMES[k]}`);
+      if (c.enabled) add(c.file || data.adzan.defaultFile, T('Adzan {prayer}', { prayer: I18N.prayer(k) }));
     }
-    if (data.iqamah && data.iqamah.enabled && data.iqamah.bellFile) add(data.iqamah.bellFile, 'Bel iqamah');
+    if (data.iqamah && data.iqamah.enabled && data.iqamah.bellFile) add(data.iqamah.bellFile, T('Bel iqamah'));
     return out;
   }
 
@@ -150,7 +152,8 @@ class Health {
   rebuild(full = false) {
     const data = this.d.store.get();
     const items = [];
-    const add = (level, title, detail = '', fix = '') => items.push({ level, title, detail, fix });
+    // id = kunci tetap (bahasa Indonesia) agar ganti bahasa tidak dianggap masalah baru
+    const add = (level, title, detail = '', fix = '', vars) => items.push({ id: title, level, title: T(title, vars), detail, fix });
     const exists = (p) => { try { return fs.existsSync(p); } catch { return false; } };
 
     // Adzan
@@ -159,16 +162,16 @@ class Health {
       const c = data.adzan.prayers[k] || {};
       if (!c.enabled) continue;
       const f = c.file || data.adzan.defaultFile;
-      if (!f) missingAdzan.push(`${NAMES[k]} (belum dipilih)`);
-      else if (!exists(f)) missingAdzan.push(`${NAMES[k]} (file hilang)`);
+      if (!f) missingAdzan.push(`${I18N.prayer(k)} (${T('belum dipilih')})`);
+      else if (!exists(f)) missingAdzan.push(`${I18N.prayer(k)} (${T('file hilang')})`);
     }
     if (missingAdzan.length) add('err', 'Adzan tidak akan berbunyi', missingAdzan.join(', '), 'adzan');
     const broken = Object.entries(this.media || {}).filter(([p, e]) => e && exists(p));
     if (broken.length) {
       const labels = this.adzanFiles();
-      add('err', 'File adzan tidak bisa diputar', broken.map(([p, e]) => `${(labels.get(p) || []).join('/')}: ${path.basename(p)} (${e})`).join('; '), 'adzan');
+      add('err', 'File adzan tidak bisa diputar', broken.map(([p, e]) => `${(labels.get(p) || []).join('/')}: ${path.basename(p)} (${T(e)})`).join('; '), 'adzan');
     }
-    if (!missingAdzan.length && !broken.length) add('ok', 'File adzan', 'Semua adzan yang aktif punya file yang bisa diputar.');
+    if (!missingAdzan.length && !broken.length) add('ok', 'File adzan', T('Semua adzan yang aktif punya file yang bisa diputar.'));
 
     const iq = data.iqamah || {};
     if (iq.enabled && iq.bellFile && !exists(iq.bellFile)) add('warn', 'File bel iqamah hilang', iq.bellFile, 'iqamah');
@@ -176,56 +179,56 @@ class Health {
     // Murotal & jadwal
     const pl = data.murotal.playlist || [];
     const lostM = pl.filter((f) => !exists(f.path));
-    if (lostM.length) add('warn', `${lostM.length} dari ${pl.length} file murotal hilang`, lostM.slice(0, 3).map((f) => path.basename(f.path)).join(', ') + (lostM.length > 3 ? ', …' : ''), 'murotal');
+    if (lostM.length) add('warn', '{n} dari {total} file murotal hilang', lostM.slice(0, 3).map((f) => path.basename(f.path)).join(', ') + (lostM.length > 3 ? ', …' : ''), 'murotal', { n: lostM.length, total: pl.length });
     const lostS = [];
     for (const s of data.schedules || []) {
       if (!s.enabled) continue;
       const lost = (s.files || []).filter((f) => !exists(f.path));
-      if (lost.length) lostS.push(`${s.name || 'Jadwal'} (${lost.length} file)`);
+      if (lost.length) lostS.push(`${s.name || T('Jadwal')} (${T('{n} file', { n: lost.length })})`);
     }
     if (lostS.length) add('warn', 'Jadwal audio dengan file hilang', lostS.join(', '), 'jadwal');
-    if (!lostM.length && !lostS.length && (pl.length || (data.schedules || []).length)) add('ok', 'File murotal & jadwal', 'Semua file ditemukan.');
+    if (!lostM.length && !lostS.length && (pl.length || (data.schedules || []).length)) add('ok', 'File murotal & jadwal', T('Semua file ditemukan.'));
 
     // Poster
     const dir = this.d.posterDir();
     const lostP = (data.slides && data.slides.posters || []).filter((p) => !exists(path.join(dir, p.file)));
-    if (lostP.length) add('warn', `${lostP.length} poster hilang dari folder data`, lostP.map((p) => p.title).join(', '), 'publik');
+    if (lostP.length) add('warn', '{n} poster hilang dari folder data', lostP.map((p) => p.title).join(', '), 'publik', { n: lostP.length });
 
     // Speaker
-    if (!this.audio.found) add('err', 'Speaker pilihan tidak ditemukan', `"${this.audio.label}" tidak tersambung — suara keluar dari speaker bawaan.`, 'setelan');
-    else if (this.audio.count === 0) add('warn', 'Tidak ada perangkat suara terdeteksi', 'Periksa kabel speaker/amplifier.', 'setelan');
-    else add('ok', 'Speaker', this.audio.selected ? `Memakai "${this.audio.label}".` : 'Memakai speaker bawaan Windows/Linux.');
+    if (!this.audio.found) add('err', 'Speaker pilihan tidak ditemukan', T('"{name}" tidak tersambung — suara keluar dari speaker bawaan.', { name: this.audio.label }), 'setelan');
+    else if (this.audio.count === 0) add('warn', 'Tidak ada perangkat suara terdeteksi', T('Periksa kabel speaker/amplifier.'), 'setelan');
+    else add('ok', 'Speaker', this.audio.selected ? T('Memakai "{name}".', { name: this.audio.label }) : T('Memakai speaker bawaan Windows/Linux.'));
 
     // Jam
     const c = this.clock;
-    if (c.state === 'err' || c.state === 'warn') add(c.state, 'Jam PC melenceng', `${fmtOffset(c.offsetMs)} dibanding jam internet — adzan akan ikut meleset.`, 'clock');
-    else if (c.state === 'ok') add('ok', 'Jam PC', `Tepat (selisih ${(Math.abs(c.offsetMs) / 1000).toFixed(1)} detik, ${c.source}).`);
-    else if (c.checkedAt) add('info', 'Jam PC belum bisa dicek', c.error || 'Tidak ada koneksi ke server waktu.');
+    if (c.state === 'err' || c.state === 'warn') add(c.state, 'Jam PC melenceng', T('{d} dibanding jam internet — adzan akan ikut meleset.', { d: fmtOffset(c.offsetMs) }), 'clock');
+    else if (c.state === 'ok') add('ok', 'Jam PC', T('Tepat (selisih {s} detik, {src}).', { s: (Math.abs(c.offsetMs) / 1000).toFixed(1), src: c.source }));
+    else if (c.checkedAt) add('info', 'Jam PC belum bisa dicek', T(c.error || 'Tidak ada koneksi ke server waktu.'));
 
     // Tidur
     if (this.sleep && this.sleep.to > Date.now() - 24 * 3600 * 1000) {
       const m = this.sleep.missed;
-      add(m.length ? 'err' : 'warn', 'PC sempat tidur (sleep)', `${hm(new Date(this.sleep.from))}–${hm(new Date(this.sleep.to))}${m.length ? ` · terlewat: ${m.map((x) => x.title).join(', ')}` : ''}. Matikan mode tidur di pengaturan daya.`, 'power');
+      add(m.length ? 'err' : 'warn', 'PC sempat tidur (sleep)', `${hm(new Date(this.sleep.from))}–${hm(new Date(this.sleep.to))}${m.length ? ' · ' + T('terlewat:') + ' ' + m.map((x) => x.title).join(', ') : ''}. ${T('Matikan mode tidur di pengaturan daya.')}`, 'power');
     }
-    if (this.crashes.length) add('warn', `Tampilan aplikasi dimulai ulang ${this.crashes.length}× dalam 24 jam`, 'Aplikasi memulihkan diri otomatis. Bila sering terjadi, periksa RAM/driver.', '');
+    if (this.crashes.length) add('warn', 'Tampilan aplikasi dimulai ulang {n}× dalam 24 jam', T('Aplikasi memulihkan diri otomatis. Bila sering terjadi, periksa RAM/driver.'), '', { n: this.crashes.length });
 
     // Server & disk
     const sv = this.d.servers();
-    if (sv.publicError) add('err', 'Layar publik mati', sv.publicError, 'setelan');
-    if (sv.adminError) add('warn', 'Panel admin HP mati', sv.adminError, 'setelan');
+    if (sv.publicError) add('err', 'Layar publik mati', T(sv.publicError.key || sv.publicError, sv.publicError.vars), 'setelan');
+    if (sv.adminError) add('warn', 'Panel admin HP mati', T(sv.adminError.key || sv.adminError, sv.adminError.vars), 'setelan');
     try {
       const st = fs.statfsSync(path.dirname(this.d.store.file));
       const free = st.bavail * st.bsize;
-      if (free < 300 * 1024 * 1024) add('warn', 'Ruang disk hampir habis', `Sisa ${(free / 1048576).toFixed(0)} MB di drive data aplikasi.`, '');
+      if (free < 300 * 1024 * 1024) add('warn', 'Ruang disk hampir habis', T('Sisa {mb} MB di drive data aplikasi.', { mb: (free / 1048576).toFixed(0) }), '');
     } catch {}
 
     const rank = { err: 3, warn: 2, info: 1, ok: 0 };
     items.sort((a, b) => rank[b.level] - rank[a.level]);
     const level = items.some((i) => i.level === 'err') ? 'err' : items.some((i) => i.level === 'warn') ? 'warn' : 'ok';
-    const prevKey = this.report.items.filter((i) => i.level === 'err').map((i) => i.title).join('|');
+    const prevKey = this.report.items.filter((i) => i.level === 'err').map((i) => i.id).join('|');
     this.report = { at: Date.now(), checkedAt: full ? Date.now() : this.report.checkedAt || 0, level, items };
-    const key = items.filter((i) => i.level === 'err').map((i) => i.title).join('|');
-    if (full) this.d.log.add(level === 'ok' ? 'info' : level, `Pemeriksaan: ${level === 'ok' ? 'semua baik' : items.filter((i) => i.level === level).map((i) => i.title).join('; ')}`);
+    const key = items.filter((i) => i.level === 'err').map((i) => i.id).join('|');
+    if (full) this.d.log.add(level === 'ok' ? 'info' : level, T('Pemeriksaan:') + ' ' + (level === 'ok' ? T('semua baik') : items.filter((i) => i.level === level).map((i) => i.title).join('; ')));
     this.d.onChange(this.report, key && key !== prevKey);
     return this.report;
   }

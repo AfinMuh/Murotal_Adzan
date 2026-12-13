@@ -12,6 +12,8 @@ const { AdminServer, hashPin } = require('./admin');
 const QRCode = require('qrcode');
 const { EventLog } = require('./eventlog');
 const { Health } = require('./health');
+const I18N = require('./i18n');
+const T = (k, v) => I18N.t(k, v);
 const { windowsFor } = require('./iqamah');
 const { timesFor, METHODS, ymd } = require('./prayer');
 
@@ -68,13 +70,13 @@ function createWindow() {
   let hangTimer = null;
   win.webContents.on('render-process-gone', (_e, d) => {
     if (quitting || d.reason === 'clean-exit') return;
-    if (health) health.noteCrash(`Tampilan aplikasi berhenti (${d.reason}) — dimuat ulang otomatis`);
+    if (health) health.noteCrash(T('Tampilan aplikasi berhenti ({reason}) — dimuat ulang otomatis', { reason: d.reason }));
     setTimeout(() => { if (win && !win.isDestroyed()) win.reload(); }, 1500);
   });
   win.on('unresponsive', () => {
     clearTimeout(hangTimer);
     hangTimer = setTimeout(() => {
-      if (health) health.noteCrash('Tampilan aplikasi macet 30 detik — dimuat ulang otomatis');
+      if (health) health.noteCrash(T('Tampilan aplikasi macet 30 detik — dimuat ulang otomatis'));
       try { win.webContents.forcefullyCrashRenderer(); } catch {}
       win.reload();
     }, 30000);
@@ -95,15 +97,25 @@ function createTray() {
     return;
   }
   tray.setToolTip('Suara Masjid');
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Buka Suara Masjid', click: () => { win.show(); win.focus(); } },
-    { label: 'Buka layar jadwal publik', click: () => shell.openExternal(`http://localhost:${serverState.port}`) },
-    { type: 'separator' },
-    { label: 'Hentikan semua suara', click: () => send('player:stopAll') },
-    { type: 'separator' },
-    { label: 'Keluar', click: () => { quitting = true; app.quit(); } },
-  ]));
+  buildTrayMenu();
   tray.on('click', () => { win.isVisible() ? win.focus() : win.show(); });
+}
+function buildTrayMenu() {
+  if (!tray) return;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: T('Buka Suara Masjid'), click: () => { win.show(); win.focus(); } },
+    { label: T('Buka layar jadwal publik'), click: () => shell.openExternal(`http://localhost:${serverState.port}`) },
+    { type: 'separator' },
+    { label: T('Hentikan semua suara'), click: () => send('player:stopAll') },
+    { type: 'separator' },
+    { label: T('Keluar'), click: () => { quitting = true; app.quit(); } },
+  ]));
+}
+/** Bahasa aplikasi berubah: perbarui teks dari proses utama. */
+function applyAppLanguage() {
+  I18N.lang = I18N.norm(store.get().settings.language);
+  buildTrayMenu();
+  if (health) health.rebuild();
 }
 
 function startServer() {
@@ -113,7 +125,7 @@ function startServer() {
   server = createPublicServer(store);
   serverState = { port, error: '' };
   server.on('error', (e) => {
-    serverState.error = e.code === 'EADDRINUSE' ? `Port ${port} sudah dipakai program lain. Ganti port di Pengaturan.` : e.message;
+    serverState.error = e.code === 'EADDRINUSE' ? T('Port {port} sudah dipakai program lain. Ganti port di Pengaturan.', { port }) : e.message;
     send('status:changed');
   });
   server.listen(port, '0.0.0.0', () => send('status:changed'));
@@ -144,6 +156,7 @@ function registerIpc() {
     store.set(key, value);
     if (key === 'settings') {
       if (before.adminEnabled !== value.adminEnabled || +before.adminPort !== +value.adminPort) admin.apply();
+      if (before.language !== value.language) applyAppLanguage();
       if (+before.publicPort !== +value.publicPort) startServer();
       if (before.tunnelEnabled !== value.tunnelEnabled || before.cloudflaredPath !== value.cloudflaredPath) {
         if (value.tunnelEnabled) tunnel.start(serverState.port, value.cloudflaredPath); else { tunnel.stop(); send('status:changed'); }
@@ -154,7 +167,7 @@ function registerIpc() {
   });
   ipcMain.handle('data:export', async () => {
     const r = await dialog.showSaveDialog(win, {
-      title: 'Simpan cadangan pengaturan',
+      title: T('Simpan cadangan pengaturan'),
       defaultPath: path.join(app.getPath('documents'), `suara-masjid-pengaturan-${ymd(new Date())}.json`),
       filters: [{ name: 'Pengaturan Suara Masjid', extensions: ['json'] }],
     });
@@ -164,14 +177,14 @@ function registerIpc() {
   });
   ipcMain.handle('data:import', async () => {
     const r = await dialog.showOpenDialog(win, {
-      title: 'Impor pengaturan',
+      title: T('Impor pengaturan'),
       properties: ['openFile'],
       filters: [{ name: 'Pengaturan Suara Masjid', extensions: ['json'] }],
     });
     if (r.canceled || !r.filePaths[0]) return { ok: false };
     let obj;
-    try { obj = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch (e) { return { ok: false, error: 'File bukan JSON yang valid: ' + e.message }; }
-    if (!obj || typeof obj !== 'object' || !(obj.location || obj.mosque || obj.adzan)) return { ok: false, error: 'File ini bukan pengaturan Suara Masjid.' };
+    try { obj = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch (e) { return { ok: false, error: T('File bukan JSON yang valid:') + ' ' + e.message }; }
+    if (!obj || typeof obj !== 'object' || !(obj.location || obj.mosque || obj.adzan)) return { ok: false, error: T('File ini bukan pengaturan Suara Masjid.') };
     const before = store.get().settings;
     store.replaceAll(obj);
     const after = store.get().settings;
@@ -180,18 +193,19 @@ function registerIpc() {
     if (after.tunnelEnabled) tunnel.start(serverState.port, after.cloudflaredPath); else tunnel.stop();
     admin.logoutAll();
     admin.apply();
+    applyAppLanguage();
     return { ok: true, file: r.filePaths[0] };
   });
   ipcMain.handle('files:pick', async (_e, opts = {}) => {
     const r = await dialog.showOpenDialog(win, {
-      title: opts.title || 'Pilih file audio/video',
+      title: opts.title || T('Pilih file audio/video'),
       properties: opts.multi ? ['openFile', 'multiSelections'] : ['openFile'],
       filters: [{ name: 'Audio/Video', extensions: ['mp3', 'wav', 'mp4', 'm4a', 'ogg', 'webm'] }],
     });
     return r.canceled ? [] : r.filePaths;
   });
   ipcMain.handle('files:pickExe', async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Pilih program cloudflared', properties: ['openFile'] });
+    const r = await dialog.showOpenDialog(win, { title: T('Pilih program cloudflared'), properties: ['openFile'] });
     return r.canceled ? '' : r.filePaths[0];
   });
   ipcMain.handle('files:exists', (_e, paths) => paths.map((p) => { try { return fs.existsSync(p); } catch { return false; } }));
@@ -219,7 +233,7 @@ function registerIpc() {
   ipcMain.handle('admin:qr', (_e, url) => QRCode.toDataURL(String(url), { margin: 1, width: 220 }));
   ipcMain.handle('admin:setPin', (_e, pin) => {
     pin = String(pin || '');
-    if (!/^\d{6,12}$/.test(pin)) return { ok: false, error: 'PIN harus 6–12 angka.' };
+    if (!/^\d{6,12}$/.test(pin)) return { ok: false, error: T('PIN harus 6–12 angka.') };
     store.set('settings', { ...store.get().settings, adminPin: hashPin(pin) });
     admin.logoutAll(); // HP yang sudah login harus login ulang dengan PIN baru
     admin.apply();
@@ -256,7 +270,7 @@ function registerIpc() {
   ipcMain.handle('posters:dir', () => posterDir());
   ipcMain.handle('posters:add', async () => {
     const r = await dialog.showOpenDialog(win, {
-      title: 'Pilih gambar poster',
+      title: T('Pilih gambar poster'),
       properties: ['openFile', 'multiSelections'],
       filters: [{ name: 'Gambar', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }],
     });
@@ -292,8 +306,8 @@ function registerIpc() {
 }
 
 // Jangan sampai error tak terduga memunculkan dialog/menghentikan aplikasi di PC tanpa penjaga.
-process.on('uncaughtException', (e) => { console.error(e); if (eventlog) eventlog.add('err', 'Kesalahan internal: ' + (e && e.message)); });
-process.on('unhandledRejection', (e) => { console.error(e); if (eventlog) eventlog.add('err', 'Kesalahan internal: ' + (e && e.message)); });
+process.on('uncaughtException', (e) => { console.error(e); if (eventlog) eventlog.add('err', T('Kesalahan internal:') + ' ' + (e && e.message)); });
+process.on('unhandledRejection', (e) => { console.error(e); if (eventlog) eventlog.add('err', T('Kesalahan internal:') + ' ' + (e && e.message)); });
 
 app.on('second-instance', () => {
   if (win) { win.show(); win.focus(); }
@@ -301,15 +315,16 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
+  I18N.lang = I18N.norm(store.get().settings.language);
   eventlog = new EventLog(app.getPath('userData'));
-  eventlog.add('info', `Aplikasi dimulai (versi ${app.getVersion()})`);
+  eventlog.add('info', T('Aplikasi dimulai (versi {v})', { v: app.getVersion() }));
   tunnel = new Tunnel(() => send('status:changed'));
   registerIpc();
   createWindow();
   createTray();
   startServer();
   scheduler = new Scheduler(store, (level, payload) => {
-    eventlog.add('info', `Diputar otomatis: ${payload.title}`);
+    eventlog.add('info', T('Diputar otomatis:') + ' ' + payload.title);
     send('player:trigger', level, payload);
   }, (ph) => send('phase:changed', ph));
   scheduler.start();
@@ -342,9 +357,9 @@ app.whenReady().then(() => {
     }),
     onChange: (report, newProblem) => {
       send('health:changed', report);
-      if (tray) tray.setToolTip(report.level === 'err' ? 'Suara Masjid — ⚠ perlu dicek' : 'Suara Masjid');
+      if (tray) tray.setToolTip(report.level === 'err' ? 'Suara Masjid — ⚠ ' + T('perlu dicek') : 'Suara Masjid');
       if (newProblem && !SELFTEST && Notification.isSupported()) {
-        const n = new Notification({ title: 'Suara Masjid: perlu dicek', body: report.items.filter((i) => i.level === 'err').map((i) => i.title).join('\n'), icon: ICON });
+        const n = new Notification({ title: 'Suara Masjid: ' + T('perlu dicek'), body: report.items.filter((i) => i.level === 'err').map((i) => i.title).join('\n'), icon: ICON });
         n.on('click', () => { win.show(); win.focus(); send('nav:tab', 'home'); });
         n.show();
       }
@@ -352,7 +367,7 @@ app.whenReady().then(() => {
   });
   if (!SELFTEST) health.start();
   let suspendedAt = 0;
-  powerMonitor.on('suspend', () => { suspendedAt = Date.now(); eventlog.add('warn', 'PC masuk mode tidur'); });
+  powerMonitor.on('suspend', () => { suspendedAt = Date.now(); eventlog.add('warn', T('PC masuk mode tidur')); });
   powerMonitor.on('resume', () => {
     if (suspendedAt) health.noteSleep(suspendedAt, Date.now());
     suspendedAt = 0;

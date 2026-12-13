@@ -1,6 +1,7 @@
 // Penjadwal: tiap detik mengecek apakah ada adzan atau jadwal audio yang jatuh pada menit ini.
 // Level prioritas: 1 = murotal, 2 = jadwal, 3 = adzan (lebih tinggi menyela yang lebih rendah).
 const { timesFor, ymd, hm, pad, NAMES } = require('./prayer');
+const I18N = require('./i18n');
 const { PRAYERS } = require('./store');
 const { windowsFor, phaseAt } = require('./iqamah');
 
@@ -110,10 +111,10 @@ class Scheduler {
       if (p === 'dhuhr' && now.getDay() === 5 && !data.adzan.jumatDhuhr) continue;
       const file = cfg.file || data.adzan.defaultFile;
       if (!file) continue;
-      const name = p === 'dhuhr' && now.getDay() === 5 ? 'Jumat' : NAMES[p];
+      const name = I18N.prayer(p === 'dhuhr' && now.getDay() === 5 ? 'jumat' : p);
       this.fire(LEVEL.ADZAN, {
-        title: `Adzan ${name}`,
-        items: [{ path: file, title: `Adzan ${name}`, volume: cfg.volume ?? 100 }],
+        title: I18N.t('Adzan {prayer}', { prayer: name }),
+        items: [{ path: file, title: I18N.t('Adzan {prayer}', { prayer: name }), volume: cfg.volume ?? 100 }],
       });
     }
 
@@ -122,7 +123,8 @@ class Scheduler {
     if (iq.bellFile) {
       for (const w of this.windowsToday(now)) {
         if (w.iqamah !== cur || w.iqamahAt === w.adzanAt || w.endAt <= this.skipUntil) continue;
-        this.fire(LEVEL.ADZAN, { title: `Iqamah ${w.name}`, items: [{ path: iq.bellFile, title: `Iqamah ${w.name}`, volume: iq.bellVolume ?? 100 }] });
+        const iqt = I18N.t('Iqamah {prayer}', { prayer: I18N.prayer(w.jumat ? 'jumat' : w.key) });
+        this.fire(LEVEL.ADZAN, { title: iqt, items: [{ path: iq.bellFile, title: iqt, volume: iq.bellVolume ?? 100 }] });
       }
     }
 
@@ -132,7 +134,7 @@ class Scheduler {
       if (!scheduleMatchesDate(s, now)) continue;
       if (!scheduleTimesOn(s, now, pt.hhmm).includes(cur)) continue;
       this.fire(LEVEL.SCHEDULE, {
-        title: s.name || 'Jadwal',
+        title: s.name || I18N.t('Jadwal'),
         items: s.files.map((f) => ({ path: f.path, title: f.title, volume: s.volume ?? 100 })),
       });
     }
@@ -157,14 +159,14 @@ class Scheduler {
         const cfg = data.adzan.prayers[p] || {};
         if (!cfg.enabled || !(cfg.file || data.adzan.defaultFile)) continue;
         if (p === 'dhuhr' && d.getDay() === 5 && !data.adzan.jumatDhuhr) continue;
-        out.push({ at: `${ymd(d)} ${pt.hhmm[p]}`, level: LEVEL.ADZAN, title: `Adzan ${p === 'dhuhr' && d.getDay() === 5 ? 'Jumat' : NAMES[p]}` });
+        out.push({ at: `${ymd(d)} ${pt.hhmm[p]}`, level: LEVEL.ADZAN, title: I18N.t('Adzan {prayer}', { prayer: I18N.prayer(p === 'dhuhr' && d.getDay() === 5 ? 'jumat' : p) }) });
       }
       if ((data.iqamah || {}).bellFile) {
-        for (const w of windowsFor(data, d, pt)) if (w.iqamahAt > w.adzanAt) out.push({ at: `${ymd(d)} ${w.iqamah}`, level: LEVEL.ADZAN, title: `Iqamah ${w.name}` });
+        for (const w of windowsFor(data, d, pt)) if (w.iqamahAt > w.adzanAt) out.push({ at: `${ymd(d)} ${w.iqamah}`, level: LEVEL.ADZAN, title: I18N.t('Iqamah {prayer}', { prayer: I18N.prayer(w.jumat ? 'jumat' : w.key) }) });
       }
       for (const s of data.schedules || []) {
         if (!s.enabled || !(s.files || []).length || !scheduleMatchesDate(s, d)) continue;
-        for (const t of scheduleTimesOn(s, d, pt.hhmm)) out.push({ at: `${ymd(d)} ${t}`, level: LEVEL.SCHEDULE, title: s.name || 'Jadwal' });
+        for (const t of scheduleTimesOn(s, d, pt.hhmm)) out.push({ at: `${ymd(d)} ${t}`, level: LEVEL.SCHEDULE, title: s.name || I18N.t('Jadwal') });
       }
     }
     const nowKey = `${ymd(now)} ${hm(now)}`;

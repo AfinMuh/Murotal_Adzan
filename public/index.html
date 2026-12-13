@@ -21,7 +21,7 @@
   <!-- Tampilan biasa -->
   <section id="normal" class="hero">
     <div class="next">
-      <div class="label">Menuju waktu <b id="nextName">–</b></div>
+      <div class="label"><span data-i18n="Menuju waktu">Menuju waktu</span> <b id="nextName">–</b></div>
       <div class="count" id="count">--:--:--</div>
       <div class="at" id="nextAt"></div>
     </div>
@@ -31,14 +31,14 @@
   <!-- Tampilan khusus hari Jumat -->
   <section id="jumat" class="jumat" hidden>
     <div class="jumat-main">
-      <div class="tag">Sholat Jumat · <span id="jDate"></span></div>
+      <div class="tag"><span data-i18n="Sholat Jumat">Sholat Jumat</span> · <span id="jDate"></span></div>
       <div class="jumat-grid">
-        <div class="role big"><small>Khatib</small><b id="jKhatib">–</b></div>
-        <div class="role"><small>Imam</small><b id="jImam">–</b></div>
-        <div class="role"><small>Muadzin</small><b id="jMuadzin">–</b></div>
+        <div class="role big"><small data-i18n="Khatib">Khatib</small><b id="jKhatib">–</b></div>
+        <div class="role"><small data-i18n="Imam">Imam</small><b id="jImam">–</b></div>
+        <div class="role"><small data-i18n="Muadzin">Muadzin</small><b id="jMuadzin">–</b></div>
       </div>
       <div class="tema" id="jTema"></div>
-      <div class="jcount">Menuju <b id="jNextName">–</b> <span id="jCount">--:--:--</span></div>
+      <div class="jcount"><span data-i18n="Menuju waktu">Menuju waktu</span> <b id="jNextName">–</b> <span id="jCount">--:--:--</span></div>
     </div>
     <aside class="jumat-list">
       <h2 id="jMonth">Jadwal Khotbah Bulan Ini</h2>
@@ -55,12 +55,12 @@
   <!-- Slide: laporan kas -->
   <section class="slide-kas" id="slideKas" hidden>
     <div class="kas-card">
-      <h2>Laporan Kas Masjid <span id="kasLabel"></span></h2>
+      <h2><span data-i18n="Laporan Kas Masjid">Laporan Kas Masjid</span> <span id="kasLabel"></span></h2>
       <div class="kas-grid">
-        <div><small>Saldo awal</small><b id="kasAwal"></b></div>
-        <div class="in"><small>Pemasukan</small><b id="kasMasuk"></b></div>
-        <div class="out"><small>Pengeluaran</small><b id="kasKeluar"></b></div>
-        <div class="end"><small>Saldo akhir</small><b id="kasAkhir"></b></div>
+        <div><small data-i18n="Saldo awal">Saldo awal</small><b id="kasAwal"></b></div>
+        <div class="in"><small data-i18n="Pemasukan">Pemasukan</small><b id="kasMasuk"></b></div>
+        <div class="out"><small data-i18n="Pengeluaran">Pengeluaran</small><b id="kasKeluar"></b></div>
+        <div class="end"><small data-i18n="Saldo akhir">Saldo akhir</small><b id="kasAkhir"></b></div>
       </div>
       <ul class="kas-list" id="kasList"></ul>
     </div>
@@ -78,7 +78,8 @@
     <div class="ph-sub" id="phSub"></div>
   </section>
 
-  <div class="offline" id="offline" hidden>Koneksi ke komputer masjid terputus — mencoba lagi…</div>
+  <div class="offline" id="offline" hidden data-i18n="Koneksi ke komputer masjid terputus — mencoba lagi…">Koneksi ke komputer masjid terputus — mencoba lagi…</div>
+  <script src="/i18n.js"></script>
   <script src="/public.js"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ const path = require('path');
 const { timesFor, hijriString, masehiString, ymd, NAMES } = require('./prayer');
 const { windowsFor } = require('./iqamah');
 const { kasSummary } = require('./kas');
+const I18N = require('./i18n');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -28,6 +29,11 @@ function publicPayload(store) {
   const today = timesFor(data.location, now);
   const next = timesFor(data.location, tomorrow);
   const isFriday = now.getDay() === 5;
+  const lang = I18N.norm(data.settings.publicLanguage);
+  const names = {};
+  for (const k of Object.keys(NAMES)) names[k] = I18N.prayer(k, lang);
+  names.jumat = I18N.prayer('jumat', lang);
+  if (isFriday) names.dhuhr = names.jumat;
 
   // Jumat berikutnya (hari ini jika Jumat)
   const nf = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((5 - now.getDay() + 7) % 7));
@@ -39,9 +45,11 @@ function publicPayload(store) {
     tzOffsetMin: -now.getTimezoneOffset(),
     mosque: data.mosque,
     city: data.location.city,
-    masehi: masehiString(now),
-    hijri: hijriString(now, data.location.hijriOffset),
-    names: { ...NAMES, dhuhr: isFriday ? 'Jumat' : 'Dzuhur' },
+    lang,
+    dir: I18N.dir(lang),
+    masehi: masehiString(now, lang),
+    hijri: hijriString(now, data.location.hijriOffset, lang),
+    names,
     today: today.hhmm,
     tomorrow: next.hhmm,
     tomorrowDate: next.date,
@@ -104,8 +112,9 @@ function createPublicServer(store) {
       return fs.createReadStream(full).pipe(res);
     }
     let file = url.pathname === '/' ? '/index.html' : url.pathname;
-    const full = path.normalize(path.join(PUBLIC_DIR, file));
-    if (!full.startsWith(PUBLIC_DIR) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+    const shared = file === '/i18n.js'; // kamus bersama dari src/
+    const full = shared ? path.join(__dirname, 'i18n.js') : path.normalize(path.join(PUBLIC_DIR, file));
+    if (!(shared || full.startsWith(PUBLIC_DIR)) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       return res.end('Tidak ditemukan');
     }

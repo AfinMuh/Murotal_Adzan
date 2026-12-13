@@ -63,7 +63,7 @@ body {
 .role b { font-size: clamp(20px, 2.4vw, 52px); }
 .role.big b { font-size: clamp(28px, 4vw, 88px); }
 .tema { font-size: clamp(18px, 2vw, 44px); font-style: italic; color: var(--text); opacity: .9; }
-.tema:not(:empty)::before { content: "Tema: "; font-style: normal; color: var(--muted); }
+.tema:not(:empty)::before { content: attr(data-label) ": "; font-style: normal; color: var(--muted); }
 .jcount { margin-top: auto; font-size: clamp(16px, 1.8vw, 38px); color: var(--muted); }
 .jcount span { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; margin-left: .4em; }
 .jumat-list { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 1.8vw; }
@@ -130,3 +130,17 @@ body {
 .kas-list li .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kas-list li .v.out { color: #f3b1a9; } .t-terang .kas-list li .v.out { color: #a33; }
 @media (max-width: 760px) { .kas-grid { grid-template-columns: 1fr 1fr; } .slide-poster { min-height: 50vh; } }
+
+/* ---------- Bahasa Arab (kanan ke kiri) ---------- */
+[dir="rtl"] body { font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", "Droid Arabic Naskh", sans-serif; }
+[dir="rtl"] .clock { text-align: left; }
+[dir="rtl"] .role { border-left: 0; padding-left: 0; border-right: 4px solid var(--accent); padding-right: 1vw; }
+.kas-grid div { border-right-color: var(--line); }
+[dir="rtl"] .kas-grid div { border-left-width: 0; padding-left: 0; border-right-width: 4px; border-right-style: solid; padding-right: 1vw; }
+[dir="rtl"] .jcount span, [dir="rtl"] .kas-card h2 span { margin-left: 0; margin-right: .4em; }
+[dir="rtl"] .ph-clock { right: auto; left: 3vw; }
+[dir="rtl"] .track { padding-left: 0; padding-right: 100%; animation-name: run-rtl; }
+@keyframes run-rtl { to { transform: translateX(100%); } }
+[dir="rtl"] #clock, [dir="rtl"] .count, [dir="rtl"] .tile b, [dir="rtl"] #jCount, [dir="rtl"] .ph-count { direction: ltr; unicode-bidi: isolate; }
+@media (max-width: 760px) { [dir="rtl"] .clock { text-align: right; } }
+[dir="rtl"] .kas-grid b, [dir="rtl"] .kas-list .v { direction: ltr; unicode-bidi: isolate; }

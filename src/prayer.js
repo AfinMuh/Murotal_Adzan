@@ -52,19 +52,22 @@ function timesFor(loc, date = new Date()) {
   return { date: ymd(day), dates, hhmm };
 }
 
-function hijriString(date, offsetDays = 0) {
+const I18N = require('./i18n');
+function hijriString(date, offsetDays = 0, lang = 'id') {
   const d = new Date(date.getTime() + (+offsetDays || 0) * 86400000);
+  lang = I18N.norm(lang);
+  const base = { id: 'id-ID', en: 'en-GB', ar: 'ar' }[lang];
   try {
-    return new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', {
+    return new Intl.DateTimeFormat(`${base}-u-ca-islamic-umalqura-nu-latn`, {
       day: 'numeric', month: 'long', year: 'numeric',
-    }).format(d).replace(/\s*(SH|AH|H)\.?$/i, '') + ' H';
+    }).format(d).replace(/\s*(SH|AH|H|هـ)\.?$/i, '') + { id: ' H', en: ' AH', ar: ' هـ' }[lang];
   } catch {
     return '';
   }
 }
 
-function masehiString(date) {
-  return new Intl.DateTimeFormat('id-ID', {
+function masehiString(date, lang = 'id') {
+  return new Intl.DateTimeFormat(I18N.locale(I18N.norm(lang)), {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(date);
 }

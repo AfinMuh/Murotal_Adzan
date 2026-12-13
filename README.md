@@ -28,6 +28,12 @@ Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan
 
 **Slide poster & kas masjid**: layar publik bergantian menampilkan jadwal → laporan kas (pekanan Jumat–Kamis atau bulanan) → poster (gambar dengan rentang tanggal tampil). Slide berhenti beberapa menit menjelang adzan. Kas dicatat di menu Kas Masjid dan bisa diekspor ke CSV.
 
+**Pilihan bahasa (Indonesia / English / العربية)**: Pengaturan → Umum.
+- *Bahasa aplikasi* mengatur aplikasi PC, menu tray, notifikasi, dan pesan kesehatan. Panel HP mengikuti bahasa ini, tapi tiap HP bisa memilih bahasanya sendiri dari menu di pojok atas.
+- *Bahasa layar publik* diatur terpisah (juga ada di menu Layar Publik), misalnya aplikasi berbahasa Indonesia sementara TV menampilkan bahasa Arab.
+- Bahasa Arab memakai tata letak kanan-ke-kiri. Nama hari, bulan, dan tanggal Hijriah ikut bahasa yang dipilih; angka jam tetap 0–9.
+- Data yang diketik pengurus (nama masjid, teks berjalan, nama khatib, nama jadwal) tidak diterjemahkan.
+
 Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. Halaman ini hanya bisa dibaca dan menampilkan hitung mundur iqamah, "khotbah sedang berlangsung", dan layar redup saat sholat; otomatis berganti ke **tampilan khusus Jumat** (khatib, imam, muadzin, tema, dan jadwal khotbah sebulan). Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
 
 ## Instal
@@ -65,3 +71,5 @@ npm run dist:win       # build .exe (di Windows)
 npm run dist:linux     # build Linux (di Linux, atau via Docker electronuserland/builder:20)
 ```
 Uji otomatis: set `SUARA_SELFTEST=1`, `SUARA_SELFTEST_DIR`, `SUARA_MEDIA`, `SUARA_OUT` lalu jalankan `npx electron .`.
+
+Terjemahan ada di `src/i18n.js` (satu file untuk aplikasi, layar publik, dan panel HP). Kuncinya adalah kalimat bahasa Indonesia; teks yang belum diterjemahkan tampil dalam bahasa Indonesia. Setelah menambah atau mengubah teks, jalankan `node tools/i18n-check.js` untuk melihat kalimat yang belum punya terjemahan English/Arab.

@@ -64,10 +64,10 @@ class AdminServer {
     this.port = port;
     this.error = '';
     this.server = http.createServer((req, res) => this.handle(req, res).catch((e) => {
-      if (!res.headersSent) this.json(res, 500, { error: 'Kesalahan server: ' + e.message });
+      if (!res.headersSent) this.json(res, 500, { error: require('./i18n').t('Kesalahan server:') + ' ' + e.message });
     }));
     this.server.on('error', (e) => {
-      this.error = e.code === 'EADDRINUSE' ? `Port ${port} sudah dipakai program lain.` : e.message;
+      this.error = e.code === 'EADDRINUSE' ? require('./i18n').t('Port {port} sudah dipakai program lain.', { port }) : e.message;
       this.d.onStatus && this.d.onStatus();
     });
     this.server.listen(port, '0.0.0.0', () => this.d.onStatus && this.d.onStatus());
@@ -118,12 +118,14 @@ class AdminServer {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
 
+    if (p === '/i18n.js') return this.static('/../src/i18n.js', res, path.join(__dirname, 'i18n.js'));
     if (!p.startsWith('/api/')) return this.static(p, res);
 
     // Perlindungan CSRF: semua perubahan wajib JSON/gambar dari halaman ini sendiri.
     if (req.method !== 'GET' && req.headers['x-suara-masjid'] !== '1') return this.json(res, 403, { error: 'Permintaan ditolak' });
 
     if (p === '/api/login' && req.method === 'POST') return this.login(req, res, ip);
+    if (p === '/api/lang' && req.method === 'GET') return this.json(res, 200, { lang: this.d.store.get().settings.language || 'id' });
     if (p === '/api/logout' && req.method === 'POST') {
       const t = this.token(req);
       if (t) this.sessions.delete(t);
@@ -138,10 +140,10 @@ class AdminServer {
     }
   }
 
-  static(p, res) {
+  static(p, res, fixed) {
     const file = p === '/' ? '/index.html' : p;
-    const full = path.normalize(path.join(ADMIN_DIR, file));
-    if (!full.startsWith(ADMIN_DIR) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Tidak ditemukan'); }
+    const full = fixed || path.normalize(path.join(ADMIN_DIR, file));
+    if (!(fixed || full.startsWith(ADMIN_DIR)) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Tidak ditemukan'); }
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(full)] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
@@ -153,7 +155,7 @@ class AdminServer {
 
   async login(req, res, ip) {
     const f = this.fails.get(ip) || { n: 0, until: 0 };
-    if (f.until > Date.now()) return this.json(res, 429, { error: `Terlalu banyak percobaan. Coba lagi ${Math.ceil((f.until - Date.now()) / 60000)} menit lagi.` });
+    if (f.until > Date.now()) return this.json(res, 429, { error: 'Terlalu banyak percobaan. Coba lagi {n} menit lagi.', vars: { n: Math.ceil((f.until - Date.now()) / 60000) } });
     const body = await this.readJson(req).catch(() => ({}));
     await new Promise((r) => setTimeout(r, 400)); // perlambat tebakan
     if (!checkPin(body.pin, this.d.store.get().settings.adminPin)) {
@@ -190,6 +192,7 @@ class AdminServer {
         times: t.hhmm, names: NAMES,
         player: this.d.playerState(), phase: this.d.phase(), upcoming: this.d.upcoming(),
         runningText: data.mosque.runningText,
+        lang: data.settings.language || 'id',
         murotal: { count: data.murotal.playlist.length },
         schedules: (data.schedules || []).map((s) => ({ id: s.id, name: s.name, enabled: !!s.enabled })),
         kasEnabled: !!data.kas.enabled,

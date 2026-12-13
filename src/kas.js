@@ -41,6 +41,8 @@ function kasSummary(kas, now = new Date()) {
   return {
     period: kas.period === 'bulan' ? 'bulan' : 'pekan',
     label: p.label,
+    start: p.start,
+    end: p.end,
     saldoAwal, masuk, keluar, saldoAkhir: saldoAwal + masuk - keluar,
     recent: inPeriod.slice(0, 6).map((i) => ({ date: i.date, desc: i.desc, type: i.type, amount: Math.abs(+i.amount || 0) })),
     count: inPeriod.length,
