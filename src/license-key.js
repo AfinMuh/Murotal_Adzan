@@ -3,6 +3,6 @@
 // Selama masih kosong, aplikasi tidak bisa diaktifkan dan rilis di GitHub Actions sengaja gagal.
 // Lihat docs/sendora-license-server.md.
 module.exports = {
-  PUBLIC_KEY: '',
+  PUBLIC_KEY: '2eMXQSj+5Q+vwF3btgtJaTXwYwVR086AtXjc1XgbKs0=',
   API_BASE: 'https://sendora.smartiv.tv/mihrab/api/',
 };

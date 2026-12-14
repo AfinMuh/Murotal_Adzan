@@ -43,6 +43,9 @@ module.exports = async function selftest(win, store, ctx = {}) {
   await new Promise((r) => { win.webContents.once('did-finish-load', r); win.webContents.reload(); });
   await sleep(1500);
 
+  // Tunggu status lisensi termuat di renderer (playMurotal menolak bila belum aktif).
+  for (let i = 0; i < 40 && !(await js('!!(LIC && LIC.active)')); i++) await sleep(250);
+
   // 1. Murotal
   await js('playMurotal()');
   await sleep(2000);

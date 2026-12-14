@@ -128,8 +128,8 @@ class License {
     try { j = await res.json(); } catch { j = {}; }
     if (res.ok && j.token) return { ok: true, token: j.token, body: j };
     if (res.ok) return { ok: true, body: j };
-    // 5xx / respons aneh = server gangguan → jangan mengunci aplikasi.
-    return { ok: false, error: j.error || 'server', message: j.message || '', soft: res.status >= 500 || !j.error };
+    // 5xx, 429 (rate limit) / respons aneh = server gangguan → jangan mengunci aplikasi.
+    return { ok: false, error: j.error || 'server', message: j.message || '', soft: res.status >= 500 || res.status === 429 || !j.error };
   }
 
   /** Aktivasi dengan kode dari Sendora. */
