@@ -355,7 +355,25 @@
 
   // Bahasa awal: setelan HP ini, atau bahasa aplikasi PC (boleh dibaca tanpa login).
   applyLang();
-  fetch('/api/lang', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { if (j.lang) { pcLang = j.lang; applyLang(); } }).catch(() => {});
+  // Tema ikut "Tampilan aplikasi" di PC. Disimpan di HP agar tidak berkedip saat dibuka lagi.
+  const THEME_BAR = { gelap: '#0a1512', kaca: '#efe6d6', neon: '#060a14', bento: '#eef1f6' };
+  function applyTheme(th) {
+    if (!THEME_BAR[th]) th = 'gelap';
+    const root = document.documentElement;
+    ['kaca', 'neon', 'bento'].forEach((x) => root.classList.toggle('theme-' + x, x === th));
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = THEME_BAR[th];
+    try { localStorage.setItem('mihrab-theme', th); } catch (e) { /* mode privat */ }
+  }
+  try { applyTheme(localStorage.getItem('mihrab-theme') || 'gelap'); } catch (e) { /* mode privat */ }
+  function loadPcPrefs() {
+    return fetch('/api/lang', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => {
+      if (j.lang && j.lang !== pcLang) { pcLang = j.lang; applyLang(); }
+      if (j.theme) applyTheme(j.theme);
+    }).catch(() => {});
+  }
+  loadPcPrefs();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadPcPrefs(); });
   // Sudah login? (cookie sesi masih berlaku)
   fetch('/api/state', { credentials: 'same-origin' }).then((r) => (r.ok ? start() : showLogin())).catch(showLogin);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#app').hidden && view === 'home') loadHome(); });

@@ -126,7 +126,10 @@ class AdminServer {
     if (req.method !== 'GET' && req.headers['x-suara-masjid'] !== '1') return this.json(res, 403, { error: 'Permintaan ditolak' });
 
     if (p === '/api/login' && req.method === 'POST') return this.login(req, res, ip);
-    if (p === '/api/lang' && req.method === 'GET') return this.json(res, 200, { lang: this.d.store.get().settings.language || 'en' });
+    if (p === '/api/lang' && req.method === 'GET') {
+      const st = this.d.store.get().settings;
+      return this.json(res, 200, { lang: st.language || 'en', theme: ['kaca', 'neon', 'bento'].includes(st.appTheme) ? st.appTheme : 'gelap' });
+    }
     if (p === '/api/logout' && req.method === 'POST') {
       const t = this.token(req);
       if (t) this.sessions.delete(t);

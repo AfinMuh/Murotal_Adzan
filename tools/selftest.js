@@ -222,6 +222,22 @@ module.exports = async function selftest(win, store) {
       return { type: m.headers.get('content-type'), display: j.display, icons: ic, sw: reg, link: !!document.querySelector('link[rel=manifest]') };
     })()`);
     check('Panel HP bisa dipasang (PWA)', /manifest\+json/.test(pwa.type) && pwa.display === 'standalone' && pwa.icons.every(Boolean) && pwa.sw && pwa.link, pwa);
+    // Tema panel HP ikut "Tampilan aplikasi" di PC
+    {
+      const prevTheme = store.get().settings.appTheme;
+      const seen = [];
+      for (const th of ['kaca', 'neon', 'bento']) {
+        store.set('settings', { ...store.get().settings, appTheme: th });
+        await pw.loadURL(AB2 + '/');
+        await sleep(1500);
+        seen.push(await pw.webContents.executeJavaScript(`document.documentElement.className + '|' + document.querySelector('meta[name=theme-color]').content`));
+        fs.writeFileSync(path.join(out, 'hp-' + th + '-home.png'), (await pw.webContents.capturePage()).toPNG());
+      }
+      store.set('settings', { ...store.get().settings, appTheme: prevTheme || 'gelap' });
+      check('Panel HP ikut tema aplikasi', /theme-kaca/.test(seen[0]) && /theme-neon/.test(seen[1]) && /theme-bento\|#eef1f6/.test(seen[2]), seen);
+      await pw.loadURL(AB2 + '/');
+      await sleep(1200);
+    }
     fs.writeFileSync(path.join(out, 'hp-ar-home.png'), (await pw.webContents.capturePage()).toPNG());
     await pw.webContents.executeJavaScript(`document.querySelector('.tabs [data-v="kas"]').click()`);
     await sleep(1200);

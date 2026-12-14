@@ -123,3 +123,82 @@ select.lang { width: auto; max-width: 9.5em; padding: 4px 6px; font-size: 13px; 
 .card.health h2 { color: #ffd59a; }
 [dir="rtl"] .kas-sum b, [dir="rtl"] .amt, [dir="rtl"] .times b { direction: ltr; unicode-bidi: isolate; }
 .top select.lang { max-width: 84px; padding: 6px; font-size: 13px; }
+
+
+/* ===================== Tema mengikuti "Tampilan aplikasi" di PC ===================== */
+/* --- Kaca: terang hangat, kartu transparan --- */
+.theme-kaca { --bg: #efe6d6; --card: rgba(255,255,255,.62); --card2: rgba(255,255,255,.78); --line: rgba(29,42,38,.12); --line2: rgba(29,42,38,.18); --text: #1d2a26; --muted: #5d6b65; --accent: #0f8a6a; --green: #0f8a6a; --red: #c9574b; color-scheme: light; }
+.theme-kaca body { background: radial-gradient(70vw 50vh at 85% -5%, #f8e9c4, transparent 70%), radial-gradient(80vw 60vh at -10% 110%, #d9c4a2, transparent 70%), #efe6d6; background-attachment: fixed; }
+.theme-kaca .top { background: rgba(255,250,240,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.theme-kaca .top b { color: var(--text); }
+.theme-kaca .card { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-color: rgba(255,255,255,.7); box-shadow: 0 10px 28px -18px rgba(60,40,10,.45); }
+.theme-kaca .tabs { background: rgba(255,250,240,.85); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.theme-kaca .toast { background: #1d2a26; color: #fff; }
+
+/* --- Neon malam: navy gelap, biru menyala, aksen oranye --- */
+.theme-neon { --bg: #060a14; --card: #0b1222; --card2: #121c31; --line: rgba(120,160,255,.16); --line2: rgba(120,160,255,.24); --text: #e8eefc; --muted: #8d9bbd; --accent: #ff9b3d; --green: #2f6bff; --red: #ff5d6c; }
+.theme-neon body { background: radial-gradient(70vw 40vh at 100% 0%, rgba(255,140,40,.24), transparent 70%), radial-gradient(80vw 50vh at 0% 110%, rgba(34,211,238,.12), transparent 70%), #060a14; background-attachment: fixed; }
+.theme-neon .top { background: rgba(6,10,20,.82); }
+.theme-neon .top b { color: #fff; }
+.theme-neon .card { background: linear-gradient(180deg, #101a2e, #0b1222); }
+.theme-neon .btn.primary { background: linear-gradient(180deg, #4f8bff, #2f6bff); border-color: #2f6bff; box-shadow: 0 6px 18px -6px rgba(47,107,255,.8); }
+.theme-neon .times .next { outline: 0; background: linear-gradient(160deg, #3b7bff, #1d3fae); box-shadow: 0 8px 20px -8px rgba(47,107,255,.9); }
+.theme-neon .times .next small { color: #dbe6ff; }
+.theme-neon .tabs { background: rgba(8,14,28,.96); }
+.theme-neon .tabs button.on { color: #6ea2ff; }
+.theme-neon .lane.on { border-color: #22d3ee; }
+.theme-neon .toast { background: #121c31; border-color: #4f8bff; }
+
+/* --- Bento cerah: putih bersih, biru kobalt & kuning --- */
+.theme-bento { --bg: #eef1f6; --card: #ffffff; --card2: #f3f5f9; --line: #e4e8ef; --line2: #d5dbe5; --text: #0f172a; --muted: #5b6577; --accent: #2f5bea; --green: #2f5bea; --red: #e5484d; color-scheme: light; }
+.theme-bento .top { background: rgba(255,255,255,.9); }
+.theme-bento .top b { color: var(--text); }
+.theme-bento .card { background: #fff; border-color: #e9edf3; border-radius: 20px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 26px -18px rgba(15,23,42,.3); }
+.theme-bento .btn.primary { background: #2f5bea; border-color: #2f5bea; box-shadow: 0 6px 16px -8px rgba(47,91,234,.9); }
+.theme-bento .times .next { outline: 0; background: #0f172a; color: #fff; }
+.theme-bento .times .next small { color: #ffd43b; }
+.theme-bento .tabs { background: #fff; }
+.theme-bento .toast { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+/* --- bagian bersama untuk tema terang (Kaca & Bento) --- */
+.theme-kaca h2, .theme-bento h2 { color: var(--accent); }
+.theme-kaca input, .theme-kaca textarea, .theme-kaca select,
+.theme-bento input, .theme-bento textarea, .theme-bento select { background: #fff; color: var(--text); border-color: var(--line2); }
+.theme-kaca .btn, .theme-bento .btn { background: #fff; border-color: var(--line2); color: var(--text); }
+.theme-kaca .btn.primary, .theme-bento .btn.primary { color: #fff; }
+.theme-kaca .btn.primary { background: linear-gradient(180deg, #14a27c, #0f8a6a); border-color: #0f8a6a; }
+.theme-kaca .btn.danger, .theme-bento .btn.danger { background: #fff; color: #c9353b; border-color: rgba(229,72,77,.5); }
+.theme-kaca .btn.ghost, .theme-bento .btn.ghost { background: transparent; }
+.theme-kaca .err, .theme-bento .err { color: #c9353b; }
+.theme-kaca .ok, .theme-bento .ok { color: #0b7a5a; }
+.theme-kaca .times div, .theme-bento .times div { background: rgba(255,255,255,.75); border: 1px solid var(--line); }
+.theme-bento .times div { background: #f6f8fb; }
+.theme-kaca .times .next { outline: 0; background: linear-gradient(160deg, #14a27c, #0b6e55); color: #fff; border-color: transparent; }
+.theme-kaca .times .next small { color: #dff5ec; }
+.theme-bento .times .next { border-color: #0f172a; }
+.theme-kaca .list li, .theme-bento .list li { border-bottom-color: var(--line); }
+.theme-kaca .list li .amt.out, .theme-bento .list li .amt.out { color: #c9353b; }
+.theme-kaca .list li .amt.in, .theme-bento .list li .amt.in { color: #0b7a5a; }
+.theme-kaca .list .x, .theme-bento .list .x, .theme-kaca .lane button, .theme-bento .lane button { color: #c9353b; }
+.theme-kaca .sw span, .theme-bento .sw span { background: #cbd3dc; }
+.theme-kaca .kh, .theme-bento .kh { border-top-color: var(--line); }
+.theme-kaca .kas-sum div, .theme-bento .kas-sum div, .theme-kaca .seg, .theme-bento .seg { background: rgba(255,255,255,.75); border: 1px solid var(--line); }
+.theme-bento .kas-sum div, .theme-bento .seg { background: #f6f8fb; }
+.theme-kaca .kas-sum .in, .theme-bento .kas-sum .in { border-inline-start: 3px solid #12a37a; }
+.theme-kaca .kas-sum .out, .theme-bento .kas-sum .out { border-inline-start: 3px solid #e5484d; }
+.theme-kaca .kas-sum .end, .theme-bento .kas-sum .end { border-inline-start: 3px solid var(--accent); }
+.theme-kaca .seg button.on[data-type="out"], .theme-bento .seg button.on[data-type="out"] { background: #e5484d; }
+.theme-kaca .badge, .theme-bento .badge { background: #e8ecf1; color: var(--muted); }
+.theme-kaca .badge.on, .theme-bento .badge.on { background: #e3f6ef; color: #0b7a5a; }
+.theme-kaca .poster img, .theme-bento .poster img { background: #e6e9ee; }
+.theme-kaca .card.phase, .theme-bento .card.phase { background: #fff4cc; border-color: #f2b705; }
+.theme-kaca .card.phase b, .theme-bento .card.phase b { color: #7a5600; }
+.theme-kaca .card.phase small, .theme-bento .card.phase small { color: #6b5a1f; }
+.theme-kaca .card.health, .theme-bento .card.health { background: #fff7e0; border-color: #e0b43a; }
+.theme-kaca .card.health.err, .theme-bento .card.health.err { background: #fdecea; border-color: #e5484d; }
+.theme-kaca .card.health h2, .theme-bento .card.health h2 { color: #8a5a00; }
+.theme-kaca .toast.bad, .theme-bento .toast.bad { background: #c9353b; border-color: #c9353b; }
+.theme-neon input, .theme-neon textarea, .theme-neon select, .theme-neon .times div, .theme-neon .kas-sum div, .theme-neon .seg { background: #0a1120; }
+.theme-neon .sw span, .theme-neon .badge { background: #1f2d4d; }
+.theme-neon .badge.on { background: #123a52; color: #7ee7f7; }
+.theme-neon .card.phase { background: #3a2410; border-color: #ff9b3d; }
