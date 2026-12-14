@@ -307,9 +307,8 @@ function renderHome() {
     <h2>${esc(D.mosque.name)}</h2>
     <p class="hint">${esc(D.location.city)} · ${esc(t(METHODS[D.location.method] || ''))}</p>
     <div class="card" style="margin-bottom:16px">${today ? prayerStrip(today) : ''}</div>
-    <div class="card health ${HEALTH.level}" id="healthCard" style="margin-bottom:16px">${healthCard()}</div>
-    <div class="grid">
-      <div class="card">
+    <div class="home-grid">
+      <div class="card home-murotal">
         <h3>${t('Murotal (level 1)')}</h3>
         <p class="hint">${t('{n} file di playlist', { n: m.playlist.length })} · ${t(m.loop ? 'berulang' : 'sekali jalan')}${m.shuffle ? ' · ' + t('acak') : ''}</p>
         <div class="row transport">
@@ -320,6 +319,11 @@ function renderHome() {
         </div>
         <div class="row"><label>${t('Volume murotal')}</label><input type="range" min="0" max="100" data-k="murotal.volume" /></div>
       </div>
+      <div class="card health home-health ${HEALTH.level}" id="healthCard">${healthCard()}</div>
+      <div class="card home-log">
+        <h3>${t('Catatan kejadian')}</h3>
+        <div class="log" id="log"></div>
+      </div>
       <div class="card">
         <h3>${t('Akan datang (36 jam)')}</h3>
         <div id="upcoming" class="list"></div>
@@ -328,10 +332,6 @@ function renderHome() {
         <h3>${t('Alamat layar publik')}</h3>
         <p class="hint">${t('Buka di TV/HP yang tersambung ke jaringan (Wi-Fi/LAN) yang sama.')}</p>
         ${publicUrls()}
-      </div>
-      <div class="card">
-        <h3>${t('Catatan kejadian')}</h3>
-        <div class="log" id="log"></div>
       </div>
     </div>`;
   bindInputs(el, () => player.updateMurotalOpts(murotalOpts()));
@@ -406,7 +406,7 @@ function setHealth(r) {
   const nb = $('#nav button[data-tab="home"]');
   nb.classList.toggle('alert', r.level === 'err');
   const el = $('#healthCard');
-  if (el) { el.className = `card health ${r.level}`; el.innerHTML = healthCard(); bindHealthCard(); }
+  if (el) { el.className = `card health home-health ${r.level}`; el.innerHTML = healthCard(); bindHealthCard(); }
 }
 api.on('health:changed', setHealth);
 api.on('nav:tab', goTab);

@@ -50,7 +50,7 @@ h2 .lv { font-size: 11px; padding: 2px 9px; }
 #sideClock { font-size: 26px; font-variant-numeric: tabular-nums; font-weight: 650; letter-spacing: .01em; }
 #sideNext { color: var(--muted); font-size: 12px; }
 
-main { flex: 1; overflow: auto; display: flex; flex-direction: column; background: radial-gradient(1200px 500px at 80% -10%, #12302733, transparent 60%), var(--bg); }
+main { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; background: radial-gradient(1200px 500px at 80% -10%, #12302733, transparent 60%), var(--bg); }
 .tab { display: none; padding: 24px 28px 48px; max-width: 1320px; width: 100%; }
 .tab.on { display: block; }
 
@@ -403,3 +403,14 @@ body.theme-bento {
 .theme-bento .drop.over { border-color: #2f5bea; }
 .theme-bento input[type=range], .theme-bento input[type=checkbox] { accent-color: #2f5bea; }
 .theme-bento p.hint code { background: #eef1f6; }
+
+
+/* ===== Beranda: murotal di samping kesehatan sistem; catatan, jadwal & alamat sejajar di bawah ===== */
+.home-grid { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-grid > .card { min-width: 0; }
+.home-health { grid-column: span 2; }
+.home-log .log { max-height: 420px; }
+@media (max-width: 1100px) { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .home-health { grid-column: span 1; } }
+@media (max-width: 760px) { .home-grid { grid-template-columns: 1fr; } }
+/* label lajur di bar atas tetap terbaca pada tema terang */
+.theme-kaca .lane.active:not(.top), .theme-bento .lane.active:not(.top) { color: var(--text); }
