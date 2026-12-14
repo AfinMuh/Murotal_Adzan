@@ -1,7 +1,7 @@
 {
   "name": "suara-masjid",
   "productName": "Mihrab",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Mosque audio & display: automatic adhan, Quran recitation, audio schedules and a public prayer-times screen",
   "main": "src/main.js",
   "author": "Mihrab",
