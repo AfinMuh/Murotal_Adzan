@@ -302,3 +302,104 @@ body.theme-kaca::before {
 .theme-kaca .toast { background: rgba(255,255,255,.95); color: var(--text); border-color: var(--green); }
 .theme-kaca .drop.over { border-color: var(--green); }
 .theme-kaca input[type=range] { accent-color: var(--green); }
+
+
+/* ===================== TEMA NEON MALAM (gelap biru, cahaya oranye & cyan) ===================== */
+body.theme-neon {
+  --bg: #060a14; --panel: #0c1322; --panel2: #121c31; --field: #0a1120; --line: rgba(120,160,255,.13); --line2: rgba(120,160,255,.22);
+  --text: #e8eefc; --muted: #8d9bbd; --faint: #5f6d8f;
+  --gold: #ff9b3d; --gold2: #ffc27a; --green: #2f6bff; --green2: #4f8bff; --danger: #ff5d6c;
+  --lv1: #3b82f6; --lv2: #ff9b3d; --lv3: #22d3ee;
+  --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px -22px #000;
+  --ring: 0 0 0 3px rgba(79,139,255,.3);
+  background: radial-gradient(500px 360px at 100% 0%, rgba(255,140,40,.28), transparent 70%), radial-gradient(700px 500px at 30% 120%, rgba(34,211,238,.14), transparent 70%), #060a14;
+}
+.theme-neon ::selection { background: rgba(79,139,255,.4); }
+.theme-neon ::-webkit-scrollbar-thumb { background-color: #1f2d4d; }
+.theme-neon main { background: none; }
+.theme-neon .side { background: linear-gradient(180deg, #0f1e45 0%, #0a1430 45%, #070d1c 100%); border-inline-end-color: rgba(79,139,255,.18); box-shadow: inset -1px 0 0 rgba(79,139,255,.08); }
+.theme-neon .brand .wordmark { color: #fff; }
+.theme-neon nav button:hover { background: rgba(79,139,255,.1); }
+.theme-neon nav button.on, .theme-neon[dir="rtl"] nav button.on { background: linear-gradient(90deg, #2f6bff, #2453d6); color: #fff; box-shadow: 0 8px 22px -8px rgba(47,107,255,.8); }
+.theme-neon nav button.on .ic { color: #fff; }
+.theme-neon .side-clock { background: rgba(10,18,36,.7); border-color: rgba(79,139,255,.2); }
+.theme-neon .nowbar { background: rgba(6,10,20,.78); border-bottom-color: rgba(120,160,255,.12); }
+.theme-neon .media-wrap { background: #0a1120; border-color: rgba(120,160,255,.15); }
+.theme-neon .progress div { background: linear-gradient(90deg, #22d3ee, #4f8bff); }
+.theme-neon .phasebar { background: linear-gradient(90deg, rgba(255,155,61,.25), rgba(255,155,61,.08)); border-bottom-color: rgba(255,155,61,.5); }
+.theme-neon .card { background: linear-gradient(180deg, #101a2e, #0b1222); border-color: rgba(120,160,255,.12); }
+.theme-neon h3::before { background: linear-gradient(180deg, #22d3ee, #2f6bff); }
+.theme-neon .item, .theme-neon .prayer-strip div, .theme-neon .drop { background: #0a1120; border-color: rgba(120,160,255,.12); }
+.theme-neon .prayer-strip div.next { background: linear-gradient(160deg, #2f6bff, #1d3fae); border-color: #4f8bff; box-shadow: 0 10px 30px -10px rgba(47,107,255,.8); }
+.theme-neon .prayer-strip div.next small { color: #dbe6ff; }
+.theme-neon .btn { background: #121c31; border-color: rgba(120,160,255,.2); }
+.theme-neon .btn:hover { background: #18254a; border-color: #4f8bff; }
+.theme-neon .btn.primary { background: linear-gradient(180deg, #4f8bff, #2f6bff); border-color: #2f6bff; box-shadow: 0 6px 18px -6px rgba(47,107,255,.8); }
+.theme-neon .btn.gold { background: linear-gradient(180deg, #ffc27a, #ff9b3d); border-color: #ff9b3d; color: #2a1300; }
+.theme-neon tr.today td { background: rgba(47,107,255,.14); }
+.theme-neon .badge.on, .theme-neon .badge.kind-lan { color: #7ee7f7; border-color: rgba(34,211,238,.5); }
+.theme-neon .url-row.lan .url { border-color: #22d3ee; }
+.theme-neon .ok, .theme-neon .hoks { color: #7ee7f7; }
+.theme-neon .toast { background: #121c31; border-color: #4f8bff; }
+.theme-neon input[type=range], .theme-neon input[type=checkbox] { accent-color: #4f8bff; }
+
+/* ===================== TEMA BENTO CERAH (putih bersih, biru kobalt & kuning) ===================== */
+body.theme-bento {
+  color-scheme: light;
+  --bg: #eef1f6; --panel: #ffffff; --panel2: #f3f5f9; --field: #f6f8fb; --line: #e4e8ef; --line2: #d5dbe5;
+  --text: #0f172a; --muted: #5b6577; --faint: #8b94a6;
+  --gold: #2f5bea; --gold2: #1e3fb8; --green: #2f5bea; --green2: #4a73ff; --danger: #e5484d;
+  --lv1: #2f5bea; --lv2: #f2a516; --lv3: #12a37a;
+  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 30px -18px rgba(15,23,42,.25);
+  --ring: 0 0 0 3px rgba(47,91,234,.2);
+  background: #eef1f6;
+}
+.theme-bento ::selection { background: rgba(47,91,234,.2); }
+.theme-bento ::-webkit-scrollbar-thumb { background-color: #cdd4df; }
+.theme-bento main { background: none; }
+.theme-bento .side { background: #fff; border-inline-end-color: #e4e8ef; }
+.theme-bento .brand .wordmark { color: #0f172a; }
+.theme-bento .brand img { box-shadow: none; }
+.theme-bento nav button:hover { background: #f3f5f9; }
+.theme-bento nav button.on, .theme-bento[dir="rtl"] nav button.on { background: #eaf0ff; color: #1e3fb8; box-shadow: none; }
+.theme-bento nav button.on .ic { color: #2f5bea; }
+.theme-bento .side-clock { background: linear-gradient(160deg, #2f5bea, #1e3fb8); border: 0; color: #fff; }
+.theme-bento #sideNext { color: #dbe4ff; }
+.theme-bento .nowbar { background: rgba(238,241,246,.85); border-bottom-color: #e4e8ef; }
+.theme-bento .media-wrap { background: #dfe4ec; border-color: #dfe4ec; }
+.theme-bento .progress { background: #e4e8ef; }
+.theme-bento .progress div { background: #2f5bea; }
+.theme-bento .lane { background: #fff; }
+.theme-bento .phasebar { background: #ffd43b; border-bottom-color: #f2b705; color: #2a2000; }
+.theme-bento .phasebar b { color: #2a2000; }
+.theme-bento .phasebar small { color: #5c4a00; }
+.theme-bento .card { background: #fff; border-color: #e9edf3; border-radius: 20px; }
+.theme-bento h3::before { background: #2f5bea; }
+.theme-bento .item, .theme-bento .prayer-strip div, .theme-bento .drop { background: #f6f8fb; border-color: #e9edf3; }
+.theme-bento .prayer-strip div { border-radius: 16px; }
+.theme-bento .prayer-strip div.next { background: linear-gradient(160deg, #3d68f5, #1e3fb8); border-color: #2f5bea; color: #fff; box-shadow: 0 12px 26px -14px rgba(47,91,234,.9); }
+.theme-bento .prayer-strip div.next small { color: #dbe4ff; }
+.theme-bento .btn { background: #fff; border-color: #d5dbe5; }
+.theme-bento .btn:hover { background: #f3f5f9; border-color: #2f5bea; }
+.theme-bento .btn.primary { background: #2f5bea; border-color: #2f5bea; color: #fff; box-shadow: 0 6px 16px -8px rgba(47,91,234,.9); }
+.theme-bento .btn.gold { background: #ffd43b; border-color: #f2b705; color: #2a2000; }
+.theme-bento .btn.danger { background: #fff; color: #c9353b; border-color: rgba(229,72,77,.45); }
+.theme-bento .btn.danger:hover { background: #fdecec; }
+.theme-bento #stopAll { background: #0f172a; border-color: #0f172a; color: #fff; }
+.theme-bento .chip, .theme-bento .badge { background: #f3f5f9; border-color: #e4e8ef; color: var(--muted); }
+.theme-bento .badge.on, .theme-bento .badge.kind-lan { color: #0b7a5a; border-color: rgba(18,163,122,.35); background: #e3f6ef; }
+.theme-bento .badge.kind-vpn { color: #2f5bea; border-color: rgba(47,91,234,.3); background: #eaf0ff; }
+.theme-bento .url-row.lan .url { border-color: #12a37a; }
+.theme-bento tr.today td { background: #eaf0ff; }
+.theme-bento tbody tr:hover td { background: #f6f8fb; }
+.theme-bento .err, .theme-bento .item.missing .t small, .theme-bento .log div.e { color: #c9353b; }
+.theme-bento .ok, .theme-bento .hoks { color: #0b7a5a; }
+.theme-bento .log .w { color: #9a6a00; }
+.theme-bento .hitem { border-top-color: #eef1f6; }
+.theme-bento .hitem.info .hi { background: #94a3b8; }
+.theme-bento .item.playing { border-color: #2f5bea; }
+.theme-bento .modal { background: rgba(15,23,42,.35); }
+.theme-bento .toast { background: #0f172a; color: #fff; border-color: #0f172a; }
+.theme-bento .drop.over { border-color: #2f5bea; }
+.theme-bento input[type=range], .theme-bento input[type=checkbox] { accent-color: #2f5bea; }
+.theme-bento p.hint code { background: #eef1f6; }

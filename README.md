@@ -48,8 +48,8 @@ A desktop app (Windows & Linux) that plays mosque audio automatically, with 3 pr
 - Text typed by caretakers (mosque name, scrolling text, preacher names, schedule names) is not translated.
 
 **Themes**:
-- *App appearance* (Settings → General): **Dark** (emerald, default) or **Glass** — light, translucent cards over a soft blurred background, with a slim icon menu.
-- *Public screen colour theme* (Public Screen): Emerald, Night blue, Wood brown, Light, or **Glass**.
+- *App appearance* (Settings → General): **Dark** (emerald, default), **Glass** (light, translucent cards over a soft blurred background, slim icon menu), **Night neon** (deep navy with blue & orange glow) or **Bright bento** (clean white cards, cobalt blue & yellow accents).
+- *Public screen colour theme* (Public Screen): Emerald, Night blue, Wood brown, Light, **Glass**, **Night neon** or **Bright bento**. Every theme works with every layout.
 
 ### Public prayer-times screen
 Open `http://PC-IP:8787` on any TV/phone on the same network. **One address covers every view** — it switches by itself with the clock:

@@ -381,6 +381,12 @@ module.exports = async function selftest(win, store) {
   for (const tab of ['home', 'murotal', 'adzan', 'publik', 'kas', 'setelan']) await shotTab('fhd-kaca-' + tab, tab);
   const btnW = await js(`Math.max(...[...document.querySelectorAll('#tab-setelan .btn')].map((b) => b.getBoundingClientRect().width))`);
   check('Tema Kaca aktif & tombol tidak melebar di layar penuh', kacaOn && btnW < 420, { kacaOn, btnW });
+  for (const th of ['neon', 'bento']) {
+    await js(`applyTheme('${th}')`);
+    await shotTab(`fhd-${th}-home`, 'home');
+    await shotTab(`fhd-${th}-setelan`, 'setelan');
+  }
+  check('Tema Neon & Bento bisa dipasang', await js(`document.body.classList.contains('theme-bento') && !document.body.classList.contains('theme-neon')`));
   store.set('settings', { ...store.get().settings, appTheme: 'gelap' });
   await js(`applyTheme('gelap')`);
   win.setBounds(oldBounds);
@@ -391,6 +397,13 @@ module.exports = async function selftest(win, store) {
   await shotL('kaca-samping', '?mode=biasa&layout=samping', 1920, 1080);
   for (const l of ['kisi', 'minimal', 'cincin']) await shotL('kaca-' + l, '?mode=biasa&layout=' + l, 1920, 1080);
   check('Layar publik: tema Kaca', /\bt-kaca\b/.test(kacaPub), kacaPub);
+  for (const th of ['neon', 'bento']) {
+    store.set('mosque', { ...store.get().mosque, theme: th });
+    const c = await shotL(th + '-biasa', '?mode=biasa', 1920, 1080);
+    for (const l of ['kisi', 'minimal', 'cincin']) await shotL(th + '-' + l, '?mode=biasa&layout=' + l, 1920, 1080);
+    await shotL(th + '-jumat', '?mode=jumat', 1920, 1080);
+    check('Layar publik: tema ' + th, new RegExp('\\bt-' + th + '\\b').test(c), c);
+  }
   store.set('mosque', { ...store.get().mosque, theme: 'hijau' });
 
   // Kembalikan

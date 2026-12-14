@@ -54,8 +54,9 @@ function applyLanguage(lang) {
   $$('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
   $$('#nav button').forEach((b) => { const s = b.querySelector('[data-i18n]'); if (s) b.title = s.textContent; });
 }
-/** Tema aplikasi PC: 'gelap' (bawaan) atau 'kaca' (terang transparan). */
-function applyTheme(th) { document.body.classList.toggle('theme-kaca', th === 'kaca'); }
+/** Tema aplikasi PC: 'gelap' (bawaan), 'kaca', 'neon', atau 'bento'. */
+const APP_THEMES = ['kaca', 'neon', 'bento'];
+function applyTheme(th) { APP_THEMES.forEach((x) => document.body.classList.toggle('theme-' + x, th === x)); }
 
 /** Ikat semua input ber-atribut data-k ke D; simpan otomatis saat berubah. */
 function bindInputs(root, after) {
@@ -910,7 +911,7 @@ async function renderPublik() {
         <div class="field"><span>${t('Nama masjid')}</span><input type="text" data-k="mosque.name" /></div>
         <div class="field"><span>${t('Alamat')}</span><input type="text" data-k="mosque.address" /></div>
         <div class="field"><span>${t('Teks berjalan (pengumuman)')}</span><textarea rows="3" data-k="mosque.runningText"></textarea></div>
-        <div class="field"><span>${t('Tema warna')}</span><select data-k="mosque.theme"><option value="hijau">${t('Hijau zamrud')}</option><option value="biru">${t('Biru malam')}</option><option value="coklat">${t('Coklat kayu')}</option><option value="terang">${t('Terang')}</option><option value="kaca">${t('Kaca (terang transparan)')}</option></select></div>
+        <div class="field"><span>${t('Tema warna')}</span><select data-k="mosque.theme"><option value="hijau">${t('Hijau zamrud')}</option><option value="biru">${t('Biru malam')}</option><option value="coklat">${t('Coklat kayu')}</option><option value="terang">${t('Terang')}</option><option value="kaca">${t('Kaca (terang transparan)')}</option><option value="neon">${t('Neon malam')}</option><option value="bento">${t('Bento cerah')}</option></select></div>
         <div class="field"><span>${t('Bahasa layar publik')}</span><select data-k="settings.publicLanguage">${langOptions()}</select></div>
         <div class="field"><span>${t('Tata letak')}</span><select data-k="settings.publicLayout">${LAYOUTS.map(([k, v]) => `<option value="${k}">${t(v)}</option>`).join('')}</select></div>
         <div class="row" style="flex-wrap:wrap">${t('Pratinjau:')} ${LAYOUTS.map(([k, v]) => `<button class="btn small" data-open="http://localhost:${STATUS.port}/?layout=${k}">${t(v)}</button>`).join('')}</div>
@@ -1191,7 +1192,7 @@ async function renderSetelan() {
         <h3>${t('Umum')}</h3>
         <div class="row"><label>${t('Bahasa aplikasi')}</label><select data-k="settings.language">${langOptions()}</select></div>
         <div class="row"><label>${t('Bahasa layar publik')}</label><select data-k="settings.publicLanguage">${langOptions()}</select></div>
-        <div class="row"><label>${t('Tampilan aplikasi')}</label><select data-k="settings.appTheme"><option value="gelap">${t('Gelap (hijau zamrud)')}</option><option value="kaca">${t('Kaca (terang transparan)')}</option></select></div>
+        <div class="row"><label>${t('Tampilan aplikasi')}</label><select data-k="settings.appTheme"><option value="gelap">${t('Gelap (hijau zamrud)')}</option><option value="kaca">${t('Kaca (terang transparan)')}</option><option value="neon">${t('Neon malam')}</option><option value="bento">${t('Bento cerah')}</option></select></div>
         <div class="row"><label>${t('Format jam')}</label><select data-k="settings.timeFormat"><option value="24">${t('24 jam (16:05)')}</option><option value="12">${t('12 jam (4:05 PM)')}</option></select></div>
         <div class="row"><input type="checkbox" id="s1" data-k="settings.autoLaunch" /><label for="s1">${t('Jalankan otomatis saat komputer menyala')}</label></div>
         <div class="row"><input type="checkbox" id="s2" data-k="settings.closeToTray" /><label for="s2">${t('Tombol tutup (✕) hanya menyembunyikan ke tray — tetap berjalan')}</label></div>

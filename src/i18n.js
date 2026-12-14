@@ -713,6 +713,8 @@
     "Kartu besar (kisi)": "Big cards (grid)",
     "Minimalis": "Minimal",
     "Cincin hitung mundur": "Countdown ring",
+    "Neon malam": "Night neon",
+    "Bento cerah": "Bright bento",
   };
   I18N.dict.ar = {
     "Belum ada file.": "لا توجد ملفات بعد.",
@@ -1337,6 +1339,8 @@
     "Kartu besar (kisi)": "بطاقات كبيرة (شبكة)",
     "Minimalis": "بسيط",
     "Cincin hitung mundur": "حلقة العد التنازلي",
+    "Neon malam": "نيون ليلي",
+    "Bento cerah": "بينتو فاتح",
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = I18N;

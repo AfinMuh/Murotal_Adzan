@@ -76,7 +76,7 @@ function defaults() {
       language: 'en', // bahasa aplikasi & panel HP: en | id | ar (bawaan English)
       publicLanguage: 'en', // bahasa layar publik (TV)
       timeFormat: '24', // '24' (16:05) | '12' (4:05 PM)
-      appTheme: 'gelap', // tampilan aplikasi PC: gelap | kaca
+      appTheme: 'gelap', // tampilan aplikasi PC: gelap | kaca | neon | bento
       publicLayout: 'klasik', // tata letak layar publik: klasik | samping | potret | besar | kisi | minimal | cincin
       audioDeviceId: '', // '' = speaker bawaan sistem
       audioDeviceLabel: '',

@@ -368,3 +368,65 @@ body.t-terang.l-cincin .hero .next { background: radial-gradient(closest-side, #
   .l-cincin .top { padding-top: 1.4vh; padding-bottom: 1.4vh; }
   .l-cincin #clock { font-size: min(6vw, 9vh); }
 }
+
+
+/* ===================== TEMA NEON MALAM ===================== */
+.t-neon { --bg1: #050913; --bg2: #0b1326; --card: rgba(16,26,48,.72); --line: rgba(120,160,255,.18); --text: #eef3ff; --muted: #93a3c6; --accent: #22d3ee; --hi: #2f6bff; }
+body.t-neon {
+  background:
+    radial-gradient(38vw 30vw at 100% 0%, rgba(255,140,40,.34), transparent 70%),
+    radial-gradient(50vw 36vw at 0% 110%, rgba(34,211,238,.16), transparent 70%),
+    radial-gradient(40vw 30vw at 50% 50%, rgba(47,107,255,.10), transparent 70%),
+    #050913;
+}
+.t-neon .top { border-bottom-color: rgba(120,160,255,.14); }
+.t-neon .ident h1 { color: #fff; text-shadow: 0 0 24px rgba(79,139,255,.45); }
+.t-neon .dates span + span { color: #ffb366; }
+.t-neon .count { text-shadow: 0 0 40px rgba(34,211,238,.35); }
+.t-neon .at { color: #ffb366; }
+.t-neon .tile, .t-neon .friday-mini, .t-neon .jumat-main, .t-neon .jumat-list, .t-neon .kas-card {
+  background: linear-gradient(180deg, rgba(20,32,60,.85), rgba(10,17,34,.85)); border-color: rgba(120,160,255,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px -24px #000;
+}
+.t-neon .tile.next { background: linear-gradient(160deg, #3b7bff, #1d3fae); border-color: #6c9bff; box-shadow: 0 0 0 1px rgba(108,155,255,.4), 0 14px 40px -10px rgba(47,107,255,.85); }
+.t-neon .tile.now { outline-color: #ff9b3d; }
+.t-neon .friday-mini b, .t-neon .tag, .t-neon .jumat-list h2 { color: #ffb366; }
+.t-neon .role { border-left-color: #22d3ee; }
+.t-neon .ticker { background: rgba(10,17,34,.85); border-top-color: rgba(120,160,255,.14); }
+.t-neon .phase:not(.sholat) { background: radial-gradient(60vw 40vw at 100% 0%, rgba(255,140,40,.25), transparent 70%), #050913; }
+.t-neon .ph-title { color: #22d3ee; }
+body.t-neon.l-cincin .hero .next { background: radial-gradient(closest-side, #0a1226 89%, transparent 90%), conic-gradient(#22d3ee 0, #4f8bff calc(var(--p, 0) * 1%), rgba(120,160,255,.12) 0); box-shadow: 0 0 80px -10px rgba(34,211,238,.35); }
+
+/* ===================== TEMA BENTO CERAH ===================== */
+.t-bento { --bg1: #eef1f6; --bg2: #e6eaf2; --card: #ffffff; --line: #e4e8ef; --text: #0f172a; --muted: #5b6577; --accent: #2f5bea; --hi: #2f5bea; }
+body.t-bento { background: #eef1f6; }
+.t-bento .top { border-bottom: 0; }
+.t-bento .ident h1 { color: #0f172a; }
+.t-bento .dates span + span { color: #2f5bea; }
+.t-bento .tile, .t-bento .jumat-main, .t-bento .jumat-list, .t-bento .kas-card { background: #fff; border-color: #e9edf3; border-radius: 22px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 12px 30px -20px rgba(15,23,42,.3); }
+.t-bento .hero .next { background: linear-gradient(150deg, #3d68f5, #1e3fb8); color: #fff; border-radius: 28px; padding: 3vh 4vw; box-shadow: 0 24px 50px -24px rgba(47,91,234,.8); }
+.t-bento .hero .next .label { color: #dbe4ff; }
+.t-bento .hero .next .label b { color: #ffd43b; }
+.t-bento .hero .next .at { color: #ffd43b; }
+.t-bento .friday-mini { background: #ffd43b; border-color: #f2b705; color: #2a2000; border-radius: 24px; }
+.t-bento .friday-mini small { color: #5c4a00; }
+.t-bento .friday-mini b { color: #0f172a; }
+.t-bento .tile.next { background: #0f172a; border-color: #0f172a; color: #fff; box-shadow: 0 16px 30px -14px rgba(15,23,42,.7); }
+.t-bento .tile.next small { color: #ffd43b; }
+.t-bento .tile.now { outline-color: #ffd43b; }
+.t-bento .role { border-left-color: #ffd43b; }
+.t-bento .jumat-list li { border-bottom-color: #eef1f6; }
+.t-bento .ticker { background: #0f172a; color: #fff; border-top: 0; }
+.t-bento .kas-grid .in b { color: #12a37a; } .t-bento .kas-grid .out b { color: #e5484d; }
+.t-bento .phase:not(.sholat) { background: #eef1f6; }
+.t-bento .ph-title { color: #2f5bea; }
+/* tata letak yang punya gaya sendiri untuk blok hitung mundur */
+.t-bento.l-minimal .hero .next { background: none; color: var(--text); box-shadow: none; padding: 0; }
+.t-bento.l-minimal .hero .next .label { color: var(--muted); } .t-bento.l-minimal .hero .next .label b { color: #2f5bea; } .t-bento.l-minimal .hero .next .at { color: var(--muted); }
+.t-bento.l-minimal .tile, .t-bento.l-minimal .tile.next { background: none; box-shadow: none; border-radius: 0; color: var(--text); }
+.t-bento.l-minimal .tile.next, .t-bento.l-minimal .tile.next small { color: #2f5bea; }
+.t-neon.l-minimal .tile, .t-neon.l-minimal .tile.next { background: none; box-shadow: none; border-radius: 0; }
+.t-neon.l-minimal .tile.next, .t-neon.l-minimal .tile.next small { color: #22d3ee; }
+.t-bento.l-kisi .hero .next { padding: 1.2vh 2.4vw; border-radius: 999px; }
+body.t-bento.l-cincin .hero .next { padding: 0; border-radius: 50%; background: radial-gradient(closest-side, #fff 89%, transparent 90%), conic-gradient(#2f5bea calc(var(--p, 0) * 1%), #dfe5ef 0); color: var(--text); }
+body.t-bento.l-cincin .hero .next .label { color: var(--muted); } body.t-bento.l-cincin .hero .next .label b { color: #2f5bea; } body.t-bento.l-cincin .hero .next .at { color: var(--muted); }
