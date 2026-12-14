@@ -705,6 +705,11 @@
     "TV berdiri (potret)": "Vertical TV (portrait)",
     "Jam besar": "Big clock",
     "Tiap TV bisa memakai tata letak sendiri dengan menambahkan {param} di akhir alamat, mis. {example}.": "Each TV can use its own layout by adding {param} to the end of the address, e.g. {example}.",
+    "Tampilan aplikasi": "App appearance",
+    "Gelap (hijau zamrud)": "Dark (emerald)",
+    "Kaca (terang transparan)": "Glass (light, translucent)",
+    "Berikutnya": "Next",
+    "Sebelumnya": "Previous",
   };
   I18N.dict.ar = {
     "Belum ada file.": "لا توجد ملفات بعد.",
@@ -1321,6 +1326,11 @@
     "TV berdiri (potret)": "شاشة عمودية",
     "Jam besar": "ساعة كبيرة",
     "Tiap TV bisa memakai tata letak sendiri dengan menambahkan {param} di akhir alamat, mis. {example}.": "يمكن لكل شاشة استخدام تخطيط خاص بإضافة {param} إلى نهاية العنوان، مثل {example}.",
+    "Tampilan aplikasi": "مظهر التطبيق",
+    "Gelap (hijau zamrud)": "داكن (زمردي)",
+    "Kaca (terang transparan)": "زجاجي (فاتح شفاف)",
+    "Berikutnya": "التالي",
+    "Sebelumnya": "السابق",
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = I18N;

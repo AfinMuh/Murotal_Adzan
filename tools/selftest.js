@@ -364,6 +364,34 @@ module.exports = async function selftest(win, store) {
   await sleep(900);
   fs.writeFileSync(path.join(out, 'publik-alamat.png'), (await win.webContents.capturePage()).toPNG());
 
+  // 12. Tema Kaca (aplikasi & layar publik) + tampilan layar penuh 1920x1080
+  const oldBounds = win.getBounds();
+  win.setContentSize(1920, 1080);
+  await sleep(500);
+  const shotTab = async (name, tab) => {
+    await js(`document.querySelector('[data-tab="${tab}"]').click()`);
+    await sleep(900);
+    fs.writeFileSync(path.join(out, name + '.png'), (await win.webContents.capturePage()).toPNG());
+  };
+  await shotTab('fhd-gelap-home', 'home');
+  await shotTab('fhd-gelap-murotal', 'murotal');
+  store.set('settings', { ...store.get().settings, appTheme: 'kaca' });
+  await js(`applyTheme('kaca')`);
+  const kacaOn = await js(`document.body.classList.contains('theme-kaca')`);
+  for (const tab of ['home', 'murotal', 'adzan', 'publik', 'kas', 'setelan']) await shotTab('fhd-kaca-' + tab, tab);
+  const btnW = await js(`Math.max(...[...document.querySelectorAll('#tab-setelan .btn')].map((b) => b.getBoundingClientRect().width))`);
+  check('Tema Kaca aktif & tombol tidak melebar di layar penuh', kacaOn && btnW < 420, { kacaOn, btnW });
+  store.set('settings', { ...store.get().settings, appTheme: 'gelap' });
+  await js(`applyTheme('gelap')`);
+  win.setBounds(oldBounds);
+  store.set('mosque', { ...store.get().mosque, theme: 'kaca' });
+  const kacaPub = await shotL('kaca-biasa', '?mode=biasa', 1920, 1080);
+  await shotL('kaca-jumat', '?mode=jumat', 1920, 1080);
+  await shotL('kaca-iqamah', '?mode=iqamah', 1920, 1080);
+  await shotL('kaca-samping', '?mode=biasa&layout=samping', 1920, 1080);
+  check('Layar publik: tema Kaca', /\bt-kaca\b/.test(kacaPub), kacaPub);
+  store.set('mosque', { ...store.get().mosque, theme: 'hijau' });
+
   // Kembalikan
   store.set('kas', { ...store.get().kas, currency: 'IDR' });
   store.set('location', locBefore);

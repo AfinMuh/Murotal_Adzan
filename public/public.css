@@ -265,3 +265,46 @@ body.l-potret { height: 100vh; min-height: 0; overflow: hidden; }
 /* format 12 jam: AM/PM kecil sebaris */
 .tile b { white-space: nowrap; }
 .tile b .ap { display: inline; font-size: .42em; margin-inline-start: .2em; opacity: .8; font-weight: 600; }
+
+/* ===================== TEMA KACA (terang transparan) ===================== */
+.t-kaca { --bg1: #ece0ca; --bg2: #b8986f; --card: rgba(255,255,255,.5); --line: rgba(255,255,255,.78); --text: #1d2a26; --muted: #51625c; --accent: #0f8a6a; --hi: #0f8a6a; }
+body.t-kaca { background: #d9c7a8; }
+body.t-kaca::before {
+  content: ""; position: fixed; inset: -60px; z-index: -1; -webkit-filter: blur(30px); filter: blur(30px);
+  background:
+    radial-gradient(9% 22% at 30% 8%, #fff4cc 0%, transparent 100%),
+    radial-gradient(9% 22% at 50% 8%, #fff4cc 0%, transparent 100%),
+    radial-gradient(9% 22% at 70% 8%, #fff4cc 0%, transparent 100%),
+    radial-gradient(7% 55% at 12% 100%, rgba(110,78,45,.45) 0 60%, transparent 61%),
+    radial-gradient(7% 62% at 31% 100%, rgba(110,78,45,.4) 0 60%, transparent 61%),
+    radial-gradient(8% 70% at 50% 100%, rgba(90,60,30,.45) 0 60%, transparent 61%),
+    radial-gradient(7% 62% at 69% 100%, rgba(110,78,45,.4) 0 60%, transparent 61%),
+    radial-gradient(7% 55% at 88% 100%, rgba(110,78,45,.45) 0 60%, transparent 61%),
+    radial-gradient(60% 50% at 20% 15%, #fff4dc 0%, transparent 60%),
+    linear-gradient(180deg, #ece0ca 0%, #dbc6a5 45%, #b8986f 100%);
+}
+.t-kaca .top, .t-kaca .next, .t-kaca .friday-mini, .t-kaca .tile, .t-kaca .jumat-main, .t-kaca .jumat-list, .t-kaca .kas-card, .t-kaca .ticker {
+  background: rgba(255,255,255,.5); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,.78); box-shadow: 0 20px 50px -26px rgba(60,40,15,.5), 0 2px 6px -2px rgba(60,40,15,.12);
+}
+.t-kaca .top { margin: 2.4vh 3vw 0; border-radius: 999px; padding: 1.6vh 3vw; }
+.t-kaca .ident h1 { color: var(--text); }
+.t-kaca .dates span + span { color: #8f6420; }
+.t-kaca #sec { color: var(--muted); }
+.t-kaca .next { border-radius: 28px; padding: 3vh 4vw; }
+.t-kaca .next .label b { color: var(--accent); }
+.t-kaca .at { color: var(--muted); }
+.t-kaca .friday-mini { border-radius: 24px; }
+.t-kaca .friday-mini b { color: var(--text); }
+.t-kaca .tile { border-radius: 22px; }
+.t-kaca .tile.next { background: linear-gradient(160deg, rgba(20,176,136,.95), rgba(11,94,72,.95)); border-color: rgba(255,255,255,.5); color: #fff; }
+.t-kaca .tile.next small { color: #d9f5ec; }
+.t-kaca .tile.now { outline-color: var(--accent); }
+.t-kaca .ticker { margin: 0 3vw 2vh; border-radius: 999px; color: var(--text); }
+.t-kaca .jumat-main, .t-kaca .jumat-list, .t-kaca .kas-card { border-radius: 26px; }
+.t-kaca .role { border-left-color: var(--accent); }
+.t-kaca .jumat-list li { border-bottom-color: rgba(29,42,38,.12); }
+.t-kaca .kas-grid .in b { color: #0b6b52; } .t-kaca .kas-grid .out b { color: #b23a2e; }
+.t-kaca .phase:not(.sholat) { background: rgba(236,224,202,.55); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
+.t-kaca .ph-title { color: var(--accent); }
+.t-kaca .slide-poster { border-color: rgba(255,255,255,.78); }

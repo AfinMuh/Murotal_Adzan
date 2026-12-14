@@ -52,7 +52,10 @@ function applyLanguage(lang) {
   document.documentElement.dir = I18N.dir();
   $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   $$('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  $$('#nav button').forEach((b) => { const s = b.querySelector('[data-i18n]'); if (s) b.title = s.textContent; });
 }
+/** Tema aplikasi PC: 'gelap' (bawaan) atau 'kaca' (terang transparan). */
+function applyTheme(th) { document.body.classList.toggle('theme-kaca', th === 'kaca'); }
 
 /** Ikat semua input ber-atribut data-k ke D; simpan otomatis saat berubah. */
 function bindInputs(root, after) {
@@ -308,11 +311,11 @@ function renderHome() {
       <div class="card">
         <h3>${t('Murotal (level 1)')}</h3>
         <p class="hint">${t('{n} file di playlist', { n: m.playlist.length })} · ${t(m.loop ? 'berulang' : 'sekali jalan')}${m.shuffle ? ' · ' + t('acak') : ''}</p>
-        <div class="row">
+        <div class="row transport">
           <button class="btn primary" id="hPlay">▶ ${t('Putar murotal')}</button>
-          <button class="btn" id="hPause">⏯ ${t('Jeda/Lanjut')}</button>
-          <button class="btn" id="hNext">⏭</button>
-          <button class="btn danger" id="hStop">■ ${t('Stop')}</button>
+          <button class="btn icon" id="hPause" title="${t('Jeda/Lanjut')}">⏯</button>
+          <button class="btn icon" id="hNext" title="${t('Berikutnya')}">⏭</button>
+          <button class="btn icon danger" id="hStop" title="${t('Stop')}">■</button>
         </div>
         <div class="row"><label>${t('Volume murotal')}</label><input type="range" min="0" max="100" data-k="murotal.volume" /></div>
       </div>
@@ -542,12 +545,12 @@ async function renderMurotal() {
       </div>
       <div class="card">
         <h3>${t('Kontrol')}</h3>
-        <div class="row">
+        <div class="transport-grid">
           <button class="btn primary" id="mPlay">▶ ${t('Putar')}</button>
-          <button class="btn" id="mPause">⏯</button>
-          <button class="btn" id="mPrev">⏮</button>
-          <button class="btn" id="mNext">⏭</button>
-          <button class="btn danger" id="mStop">■</button>
+          <button class="btn icon" id="mPause" title="${t('Jeda/Lanjut')}">⏯</button>
+          <button class="btn icon" id="mPrev" title="${t('Sebelumnya')}">⏮</button>
+          <button class="btn icon" id="mNext" title="${t('Berikutnya')}">⏭</button>
+          <button class="btn icon danger" id="mStop" title="${t('Stop')}">■</button>
         </div>
         <h3 style="margin-top:16px">${t('Opsi')}</h3>
         <div class="row"><label>${t('Volume')}</label><input type="range" min="0" max="100" data-k="murotal.volume" /></div>
@@ -907,7 +910,7 @@ async function renderPublik() {
         <div class="field"><span>${t('Nama masjid')}</span><input type="text" data-k="mosque.name" /></div>
         <div class="field"><span>${t('Alamat')}</span><input type="text" data-k="mosque.address" /></div>
         <div class="field"><span>${t('Teks berjalan (pengumuman)')}</span><textarea rows="3" data-k="mosque.runningText"></textarea></div>
-        <div class="field"><span>${t('Tema warna')}</span><select data-k="mosque.theme"><option value="hijau">${t('Hijau zamrud')}</option><option value="biru">${t('Biru malam')}</option><option value="coklat">${t('Coklat kayu')}</option><option value="terang">${t('Terang')}</option></select></div>
+        <div class="field"><span>${t('Tema warna')}</span><select data-k="mosque.theme"><option value="hijau">${t('Hijau zamrud')}</option><option value="biru">${t('Biru malam')}</option><option value="coklat">${t('Coklat kayu')}</option><option value="terang">${t('Terang')}</option><option value="kaca">${t('Kaca (terang transparan)')}</option></select></div>
         <div class="field"><span>${t('Bahasa layar publik')}</span><select data-k="settings.publicLanguage">${langOptions()}</select></div>
         <div class="field"><span>${t('Tata letak')}</span><select data-k="settings.publicLayout">${LAYOUTS.map(([k, v]) => `<option value="${k}">${t(v)}</option>`).join('')}</select></div>
         <div class="row" style="flex-wrap:wrap">${t('Pratinjau:')} ${LAYOUTS.map(([k, v]) => `<button class="btn small" data-open="http://localhost:${STATUS.port}/?layout=${k}">${t(v)}</button>`).join('')}</div>
@@ -1188,6 +1191,7 @@ async function renderSetelan() {
         <h3>${t('Umum')}</h3>
         <div class="row"><label>${t('Bahasa aplikasi')}</label><select data-k="settings.language">${langOptions()}</select></div>
         <div class="row"><label>${t('Bahasa layar publik')}</label><select data-k="settings.publicLanguage">${langOptions()}</select></div>
+        <div class="row"><label>${t('Tampilan aplikasi')}</label><select data-k="settings.appTheme"><option value="gelap">${t('Gelap (hijau zamrud)')}</option><option value="kaca">${t('Kaca (terang transparan)')}</option></select></div>
         <div class="row"><label>${t('Format jam')}</label><select data-k="settings.timeFormat"><option value="24">${t('24 jam (16:05)')}</option><option value="12">${t('12 jam (4:05 PM)')}</option></select></div>
         <div class="row"><input type="checkbox" id="s1" data-k="settings.autoLaunch" /><label for="s1">${t('Jalankan otomatis saat komputer menyala')}</label></div>
         <div class="row"><input type="checkbox" id="s2" data-k="settings.closeToTray" /><label for="s2">${t('Tombol tutup (✕) hanya menyembunyikan ke tray — tetap berjalan')}</label></div>
@@ -1214,6 +1218,7 @@ async function renderSetelan() {
     </div>`;
   bindInputs(el, (k, v) => {
     if (k === 'settings.language') { applyLanguage(v); renderNowbar(player.state()); setPhase(PHASE); }
+    if (k === 'settings.appTheme') applyTheme(v);
     if (['settings.publicPort', 'settings.adminEnabled', 'settings.adminPort', 'settings.language'].includes(k)) setTimeout(renderSetelan, k === 'settings.language' ? 300 : 500);
     if (k === 'settings.timeFormat') toast(t('Format jam diubah. Kolom isian jam ikut berubah setelah aplikasi dibuka ulang.'));
   });
@@ -1229,6 +1234,7 @@ async function renderSetelan() {
     player.stopAll();
     D = await api.getData();
     applyLanguage(D.settings.language);
+    applyTheme(D.settings.appTheme);
     await refreshTimes();
     toast(t('Pengaturan diimpor.'));
     render();
@@ -1255,6 +1261,7 @@ api.on('update:changed', (u) => {
 (async function init() {
   D = await api.getData();
   applyLanguage(D.settings.language);
+  applyTheme(D.settings.appTheme);
   METHODS = await api.methods();
   STATUS = await api.status();
   POSTER_DIR = await api.posterDir();

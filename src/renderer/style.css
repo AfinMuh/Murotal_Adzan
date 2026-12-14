@@ -197,3 +197,108 @@ nav button.alert::after { content: ""; width: 9px; height: 9px; border-radius: 5
 details.virt { margin-top: 8px; }
 details.virt summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 p.hint code { white-space: nowrap; font-size: 11px; background: var(--panel2); padding: 0 4px; border-radius: 4px; }
+
+/* ===== Layar lebar / penuh: isi ditengahkan, tombol tidak melebar ===== */
+.tab { margin-inline: auto; max-width: 1600px; }
+/* tombol pemutar: rapi sebaris, ukuran tetap */
+.btn.icon { width: 40px; padding-inline: 0; text-align: center; }
+.row.transport { flex-wrap: nowrap; }
+.transport-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.transport-grid .btn.primary { grid-column: 1 / -1; }
+.transport-grid .btn.icon { width: auto; }
+.row > .btn, .card > .btn { flex: 0 0 auto; }
+@media (min-width: 1500px) { .grid { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); } }
+
+/* ===================== TEMA KACA (terang transparan) ===================== */
+body.theme-kaca {
+  color-scheme: light;
+  --bg: transparent; --panel: rgba(255,255,255,.5); --panel2: rgba(255,255,255,.78); --field: rgba(255,255,255,.72);
+  --line: rgba(255,255,255,.78); --line2: rgba(29,42,38,.14);
+  --text: #1d2a26; --muted: #51625c; --faint: #7d8c86;
+  --gold: #b8862e; --gold2: #8f6420; --green: #0f8a6a; --green2: #14b088; --danger: #c2453a;
+  --shadow: 0 20px 50px -26px rgba(60,40,15,.5), 0 2px 6px -2px rgba(60,40,15,.12);
+  --ring: 0 0 0 3px rgba(15,138,106,.22);
+  background: #d9c7a8; gap: 14px; padding: 14px;
+}
+body.theme-kaca::before {
+  content: ""; position: fixed; inset: -60px; z-index: -1; filter: blur(30px) saturate(1.1);
+  background:
+    radial-gradient(9% 22% at 30% 8%, #fff4cc 0%, transparent 100%),
+    radial-gradient(9% 22% at 50% 8%, #fff4cc 0%, transparent 100%),
+    radial-gradient(9% 22% at 70% 8%, #fff4cc 0%, transparent 100%),
+    radial-gradient(7% 55% at 12% 100%, rgba(110,78,45,.45) 0 60%, transparent 61%),
+    radial-gradient(7% 62% at 31% 100%, rgba(110,78,45,.4) 0 60%, transparent 61%),
+    radial-gradient(8% 70% at 50% 100%, rgba(90,60,30,.45) 0 60%, transparent 61%),
+    radial-gradient(7% 62% at 69% 100%, rgba(110,78,45,.4) 0 60%, transparent 61%),
+    radial-gradient(7% 55% at 88% 100%, rgba(110,78,45,.45) 0 60%, transparent 61%),
+    radial-gradient(60% 50% at 20% 15%, #fff4dc 0%, transparent 60%),
+    linear-gradient(180deg, #ece0ca 0%, #dbc6a5 45%, #b8986f 100%);
+}
+.theme-kaca ::selection { background: rgba(15,138,106,.25); }
+.theme-kaca ::-webkit-scrollbar-thumb { background-color: rgba(29,42,38,.22); }
+.theme-kaca .card, .theme-kaca .side, .theme-kaca .nowbar, .theme-kaca .modal-box {
+  background: rgba(255,255,255,.5); backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,.78); box-shadow: var(--shadow);
+}
+/* menu: rel ikon ramping */
+.theme-kaca .side { width: 78px; border-radius: 26px; align-items: center; }
+.theme-kaca .brand { padding: 14px 0 8px; }
+.theme-kaca .brand > div, .theme-kaca .side-clock { display: none; }
+.theme-kaca .brand img { width: 44px; height: 44px; border-radius: 13px; }
+.theme-kaca nav { padding: 6px 0; gap: 6px; align-items: center; flex: 1; }
+.theme-kaca nav button { width: 48px; height: 48px; padding: 0; justify-content: center; border-radius: 15px; position: relative; color: var(--muted); }
+.theme-kaca nav button > span { display: none; }
+.theme-kaca nav button .ic { width: 21px; height: 21px; stroke-width: 1.8; opacity: 1; }
+.theme-kaca nav button:hover { background: rgba(255,255,255,.6); color: var(--text); }
+.theme-kaca nav button.on, [dir="rtl"].theme-kaca nav button.on, .theme-kaca[dir="rtl"] nav button.on { background: #fff; box-shadow: 0 6px 14px -8px rgba(0,0,0,.35); }
+.theme-kaca nav button.on .ic { color: var(--green); }
+.theme-kaca nav button[data-tab="setelan"] { margin-top: auto; margin-bottom: 10px; }
+.theme-kaca nav button.alert::after { position: absolute; top: 9px; inset-inline-end: 9px; width: 8px; height: 8px; border: 2px solid #fff; box-shadow: none; }
+/* isi */
+.theme-kaca main { background: none; border-radius: 26px; }
+.theme-kaca .nowbar { position: sticky; top: 0; margin-bottom: 8px; border-radius: 999px; padding: 8px 10px 8px 10px; }
+.theme-kaca .media-wrap { width: 72px; height: 40px; border-radius: 999px; border: 0; background: rgba(29,42,38,.12); }
+.theme-kaca .progress { background: rgba(29,42,38,.1); }
+.theme-kaca .progress div { background: var(--green); }
+.theme-kaca .lane { background: rgba(255,255,255,.6); border-color: transparent; }
+.theme-kaca #stopAll { background: #1d2a26; border-color: #1d2a26; color: #fff; }
+.theme-kaca .phasebar { top: 64px; margin: 0 0 8px; border-radius: 18px; background: rgba(255,236,190,.82); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.8); }
+.theme-kaca .phasebar b { color: #8a5a12; }
+.theme-kaca .tab { padding: 18px 10px 40px; }
+.theme-kaca h2 { font-size: 26px; }
+.theme-kaca h3::before { background: var(--green); }
+.theme-kaca .card { border-radius: 22px; padding: 20px 22px; }
+.theme-kaca .card .card, .theme-kaca .item, .theme-kaca .prayer-strip div, .theme-kaca .drop, .theme-kaca .geo-list .btn.geo { background: rgba(255,255,255,.5); border-color: rgba(255,255,255,.7); backdrop-filter: none; box-shadow: none; }
+.theme-kaca .prayer-strip div { border-radius: 16px; }
+.theme-kaca .prayer-strip div.next { background: #fff; border-color: #fff; box-shadow: 0 10px 24px -14px rgba(0,0,0,.45); }
+.theme-kaca .prayer-strip div.next small { color: var(--green); font-weight: 600; }
+.theme-kaca input[type=text], .theme-kaca input[type=number], .theme-kaca input[type=time], .theme-kaca input[type=date], .theme-kaca input[type=password], .theme-kaca select, .theme-kaca textarea { border-radius: 12px; }
+.theme-kaca input:hover, .theme-kaca select:hover, .theme-kaca textarea:hover { border-color: rgba(29,42,38,.28); }
+.theme-kaca input:focus, .theme-kaca select:focus, .theme-kaca textarea:focus { border-color: var(--green); }
+.theme-kaca .btn { border-radius: 999px; background: rgba(255,255,255,.82); border-color: transparent; box-shadow: inset 0 0 0 1px rgba(29,42,38,.14); padding: 8px 16px; }
+.theme-kaca .btn:hover { background: #fff; border-color: transparent; box-shadow: inset 0 0 0 1px rgba(29,42,38,.28); }
+.theme-kaca .btn.small { padding: 5px 12px; }
+.theme-kaca .btn.primary { background: linear-gradient(180deg, var(--green2), var(--green)); color: #fff; box-shadow: 0 8px 18px -10px var(--green); }
+.theme-kaca .btn.gold { background: linear-gradient(180deg, #e2bd6a, #c99a3e); color: #2a1d05; box-shadow: none; }
+.theme-kaca .btn.danger { background: rgba(255,255,255,.7); color: var(--danger); box-shadow: inset 0 0 0 1px rgba(194,69,58,.45); }
+.theme-kaca .btn.danger:hover { background: #fde9e6; }
+.theme-kaca .chip, .theme-kaca .badge { background: rgba(255,255,255,.75); border-color: rgba(29,42,38,.12); color: var(--muted); }
+.theme-kaca .badge.on, .theme-kaca .badge.kind-lan { color: #0b6b52; border-color: rgba(15,138,106,.4); background: #dff5ec; }
+.theme-kaca .badge.kind-vpn { color: #2c4f8f; border-color: rgba(60,100,170,.35); background: #e5edfb; }
+.theme-kaca .url { background: rgba(255,255,255,.72); border-color: rgba(29,42,38,.14); }
+.theme-kaca p.hint code { background: rgba(255,255,255,.8); }
+.theme-kaca tr.today td { background: rgba(255,255,255,.65); }
+.theme-kaca tbody tr:hover td { background: rgba(255,255,255,.35); }
+.theme-kaca .err, .theme-kaca .item.missing .t small, .theme-kaca .log div.e { color: #b23a2e; }
+.theme-kaca .ok, .theme-kaca .hoks { color: #0b6b52; }
+.theme-kaca .log .w { color: #8a6412; }
+.theme-kaca .hitem { border-top-color: rgba(29,42,38,.08); }
+.theme-kaca .hitem.info .hi { background: #8fa69c; }
+.theme-kaca .card.health.err { border-color: rgba(201,87,75,.45); }
+.theme-kaca .card.health.warn { border-color: rgba(201,164,59,.5); }
+.theme-kaca .item.playing { border-color: var(--green); }
+.theme-kaca .modal { background: rgba(60,45,25,.35); }
+.theme-kaca .modal-box { background: rgba(250,246,238,.92); }
+.theme-kaca .toast { background: rgba(255,255,255,.95); color: var(--text); border-color: var(--green); }
+.theme-kaca .drop.over { border-color: var(--green); }
+.theme-kaca input[type=range] { accent-color: var(--green); }
