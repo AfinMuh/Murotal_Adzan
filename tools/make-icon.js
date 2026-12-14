@@ -1,4 +1,4 @@
-// Membuat ikon aplikasi dari assets/logo.svg: assets/icon.png (512), public/logo.png (128), admin/logo.png (192).
+// Membuat ikon aplikasi dari assets/logo.svg: assets/icon.png (512), public/logo.png (128), admin/logo.png (192), admin/icon-512.png (512, PWA).
 // Jalankan: npm run icon   (memakai Electron untuk merender SVG)
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
@@ -10,6 +10,7 @@ const OUT = [
   [path.join(ROOT, 'assets', 'icon.png'), 512],
   [path.join(ROOT, 'public', 'logo.png'), 128],
   [path.join(ROOT, 'admin', 'logo.png'), 192],
+  [path.join(ROOT, 'admin', 'icon-512.png'), 512],
 ];
 
 app.disableHardwareAcceleration();

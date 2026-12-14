@@ -359,4 +359,7 @@
   // Sudah login? (cookie sesi masih berlaku)
   fetch('/api/state', { credentials: 'same-origin' }).then((r) => (r.ok ? start() : showLogin())).catch(showLogin);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#app').hidden && view === 'home') loadHome(); });
+  // PWA: service worker hanya diizinkan browser di alamat aman (HTTPS / localhost).
+  // Di http://192.168.x.x tetap bisa "Tambahkan ke layar utama" tanpa service worker.
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -1126,6 +1126,7 @@ function adminCard(a) {
         <div><p class="hint" style="margin-top:0">${t('Pindai dengan kamera HP (HP harus tersambung ke Wi-Fi yang sama):')}</p>
           <div class="url" dir="ltr">${esc(main)}</div>
           ${(a.lan || []).filter((u) => u !== main && !/localhost/.test(u)).map((u) => `<div class="hint" dir="ltr" style="margin:4px 0 0">${esc(u)}</div>`).join('')}
+          <p class="hint">${t('Tips: di HP pilih menu browser → "Tambahkan ke layar utama" agar panel terbuka seperti aplikasi.')}</p>
           <p class="hint">${t('{n} HP sedang masuk.', { n: a.sessions })} <button class="btn small" id="adminLogoutAll">${t('Keluarkan semua HP')}</button></p>
         </div>
       </div>` : a.hasPin && !a.running && !a.error ? `<p class="hint">${t('Panel belum aktif.')}</p>` : ''}`;

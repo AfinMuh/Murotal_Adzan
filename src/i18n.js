@@ -715,6 +715,7 @@
     "Cincin hitung mundur": "Countdown ring",
     "Neon malam": "Night neon",
     "Bento cerah": "Bright bento",
+    "Tips: di HP pilih menu browser → \"Tambahkan ke layar utama\" agar panel terbuka seperti aplikasi.": "Tip: on the phone, open the browser menu → \"Add to Home screen\" so the panel opens like an app.",
   };
   I18N.dict.ar = {
     "Belum ada file.": "لا توجد ملفات بعد.",
@@ -1341,6 +1342,7 @@
     "Cincin hitung mundur": "حلقة العد التنازلي",
     "Neon malam": "نيون ليلي",
     "Bento cerah": "بينتو فاتح",
+    "Tips: di HP pilih menu browser → \"Tambahkan ke layar utama\" agar panel terbuka seperti aplikasi.": "نصيحة: من قائمة المتصفح في الهاتف اختر «إضافة إلى الشاشة الرئيسية» ليفتح اللوحة كتطبيق.",
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = I18N;

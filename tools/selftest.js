@@ -214,6 +214,14 @@ module.exports = async function selftest(win, store) {
     await sleep(1800);
     const pdir = await pw.webContents.executeJavaScript('document.documentElement.dir + "|" + document.querySelector(".tabs button span[data-i18n]").textContent');
     check('Panel HP: Arab & RTL', /^rtl\|/.test(pdir) && !/Beranda/.test(pdir), pdir);
+    // PWA: manifest + ikon + service worker (127.0.0.1 dihitung alamat aman, jadi SW boleh aktif)
+    const pwa = await pw.webContents.executeJavaScript(`(async () => {
+      const m = await fetch('manifest.webmanifest'); const j = await m.json();
+      const ic = await Promise.all(j.icons.map((i) => fetch(i.src).then((r) => r.ok)));
+      const reg = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 5000))]);
+      return { type: m.headers.get('content-type'), display: j.display, icons: ic, sw: reg, link: !!document.querySelector('link[rel=manifest]') };
+    })()`);
+    check('Panel HP bisa dipasang (PWA)', /manifest\+json/.test(pwa.type) && pwa.display === 'standalone' && pwa.icons.every(Boolean) && pwa.sw && pwa.link, pwa);
     fs.writeFileSync(path.join(out, 'hp-ar-home.png'), (await pw.webContents.capturePage()).toPNG());
     await pw.webContents.executeJavaScript(`document.querySelector('.tabs [data-v="kas"]').click()`);
     await sleep(1200);
