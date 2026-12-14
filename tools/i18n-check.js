@@ -51,7 +51,7 @@ for (const f of FILES) {
   scanCalls(src, f);
   // Kunci yang dipakai tidak langsung (lewat tabel/variabel)
   if (f === 'src/renderer/app.js') {
-    for (const name of ['PHASE_TEXT', 'UPD_TEXT']) {
+    for (const name of ['PHASE_TEXT', 'UPD_TEXT', 'LIC_REASON']) {
       const body = src.match(new RegExp(`const ${name} = \\{([\\s\\S]*?)\\};`))[1];
       for (const m of body.matchAll(/:\s*'([^']+)'/g)) add(m[1], f);
     }

@@ -17,6 +17,8 @@ const T = (k, v) => I18N.t(k, v);
 const { windowsFor } = require('./iqamah');
 const { timesFor, METHODS, ymd, methodAdjustments } = require('./prayer');
 const geo = require('./geo');
+const { License } = require('./license');
+const LICENSE_CFG = require('./license-key');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -70,7 +72,8 @@ let tray = null;
 let store, scheduler, server, tunnel, updater;
 let playerBusy = false;
 let playerState = { title: '', top: 0, quiet: false, channels: {} };
-let admin, health, eventlog;
+let admin, health, eventlog, license;
+let servicesOn = false; // penjadwal, server publik & panel HP hanya jalan bila lisensi aktif
 let probeSeq = 0;
 const probeWaiters = new Map();
 let serverState = { port: 0, error: '' };
@@ -165,6 +168,63 @@ function startServer() {
   if (store.get().settings.tunnelEnabled) tunnel.start(port, store.get().settings.cloudflaredPath);
 }
 
+/** Nyalakan penjadwal, server layar publik, panel HP & pemeriksaan kesehatan (lisensi aktif). */
+function startServices() {
+  if (servicesOn) return;
+  servicesOn = true;
+  startServer();
+  scheduler.start();
+  admin.apply();
+  if (!SELFTEST) health.start();
+  send('status:changed');
+}
+/** Lisensi tidak aktif: hentikan semua suara & layanan. */
+function stopServices() {
+  if (!servicesOn) return;
+  servicesOn = false;
+  scheduler.stop();
+  admin.stop();
+  health.stop();
+  if (tunnel) tunnel.stop();
+  if (server) { try { server.close(); } catch {} }
+  server = null;
+  serverState = { port: 0, error: '' };
+  send('player:stopAll');
+  send('status:changed');
+}
+
+function startLicense() {
+  // Uji otomatis (hanya dari source, bukan aplikasi terpasang) memakai kunci & server uji sendiri.
+  const dev = !app.isPackaged;
+  let publicKey = (dev && process.env.SUARA_LICENSE_PUBKEY) || LICENSE_CFG.PUBLIC_KEY;
+  const apiBase = (dev && process.env.SUARA_LICENSE_API) || LICENSE_CFG.API_BASE;
+  let testKit = null;
+  if (SELFTEST && dev) {
+    testKit = require('../tools/license-testkit')(app.getPath('userData'));
+    publicKey = testKit.publicKey;
+  }
+  license = new License({
+    dir: app.getPath('userData'),
+    publicKey,
+    apiBase: testKit ? testKit.apiBase : apiBase,
+    version: app.getVersion(),
+    machineId: testKit ? testKit.machineId : undefined,
+    onChange: (st) => {
+      if (st.active) {
+        if (!servicesOn) eventlog.add('info', T('Lisensi aktif — layanan dinyalakan'));
+        startServices();
+      } else {
+        if (servicesOn) eventlog.add('warn', T('Lisensi tidak aktif — adzan, jadwal & layar publik dihentikan'));
+        stopServices();
+      }
+      send('license:changed', st);
+    },
+  });
+  global.__mihrabLicenseTest = testKit;
+  if (license.status().active) startServices();
+  license.start();
+}
+
 function applyAutoLaunch(enabled) {
   if (process.platform === 'linux') {
     const dir = path.join(os.homedir(), '.config', 'autostart');
@@ -189,11 +249,11 @@ function registerIpc() {
     if (key === 'location') value = { ...value, configured: true }; // pengguna sudah mengatur lokasi
     store.set(key, value);
     if (key === 'settings') {
-      if (before.adminEnabled !== value.adminEnabled || +before.adminPort !== +value.adminPort) admin.apply();
+      if (servicesOn && (before.adminEnabled !== value.adminEnabled || +before.adminPort !== +value.adminPort)) admin.apply();
       if (before.language !== value.language) applyAppLanguage();
-      if (+before.publicPort !== +value.publicPort) startServer();
+      if (servicesOn && +before.publicPort !== +value.publicPort) startServer();
       if (before.tunnelEnabled !== value.tunnelEnabled || before.cloudflaredPath !== value.cloudflaredPath) {
-        if (value.tunnelEnabled) tunnel.start(serverState.port, value.cloudflaredPath); else { tunnel.stop(); send('status:changed'); }
+        if (value.tunnelEnabled && servicesOn) tunnel.start(serverState.port, value.cloudflaredPath); else { tunnel.stop(); send('status:changed'); }
       }
       if (before.autoLaunch !== value.autoLaunch) applyAutoLaunch(value.autoLaunch);
     }
@@ -222,11 +282,11 @@ function registerIpc() {
     const before = store.get().settings;
     store.replaceAll(obj);
     const after = store.get().settings;
-    if (+before.publicPort !== +after.publicPort) startServer();
+    if (servicesOn && +before.publicPort !== +after.publicPort) startServer();
     if (before.autoLaunch !== after.autoLaunch) applyAutoLaunch(after.autoLaunch);
-    if (after.tunnelEnabled) tunnel.start(serverState.port, after.cloudflaredPath); else tunnel.stop();
+    if (after.tunnelEnabled && servicesOn) tunnel.start(serverState.port, after.cloudflaredPath); else tunnel.stop();
     admin.logoutAll();
-    admin.apply();
+    if (servicesOn) admin.apply();
     applyAppLanguage();
     return { ok: true, file: r.filePaths[0] };
   });
@@ -275,7 +335,7 @@ function registerIpc() {
     if (!/^\d{6,12}$/.test(pin)) return { ok: false, error: T('PIN harus 6–12 angka.') };
     store.set('settings', { ...store.get().settings, adminPin: hashPin(pin) });
     admin.logoutAll(); // HP yang sudah login harus login ulang dengan PIN baru
-    admin.apply();
+    if (servicesOn) admin.apply();
     return { ok: true, settings: store.get().settings };
   });
   ipcMain.handle('health:get', () => ({ report: health.report, clock: health.clock, audio: health.audio }));
@@ -334,6 +394,10 @@ function registerIpc() {
     return r.filePath;
   });
   ipcMain.handle('kas:summary', () => require('./kas').kasSummary({ ...store.get().kas, enabled: true }));
+  ipcMain.handle('license:status', () => license.tick());
+  ipcMain.handle('license:activate', (_e, code) => license.activate(code));
+  ipcMain.handle('license:refresh', () => license.refresh());
+  ipcMain.handle('license:deactivate', () => license.deactivate());
   ipcMain.handle('update:status', () => updater.status());
   ipcMain.handle('update:check', () => updater.check());
   ipcMain.handle('update:install', () => updater.install());
@@ -362,12 +426,10 @@ app.whenReady().then(() => {
   registerIpc();
   createWindow();
   createTray();
-  startServer();
   scheduler = new Scheduler(store, (level, payload) => {
     eventlog.add('info', T('Diputar otomatis:') + ' ' + payload.title);
     send('player:trigger', level, payload);
   }, (ph) => send('phase:changed', ph));
-  scheduler.start();
   admin = new AdminServer({
     store,
     version: app.getVersion(),
@@ -381,7 +443,6 @@ app.whenReady().then(() => {
     notify: (key) => send('data:changed', key, store.get()[key]),
     onStatus: () => send('status:changed'),
   });
-  admin.apply();
   health = new Health({
     store,
     log: eventlog,
@@ -405,7 +466,7 @@ app.whenReady().then(() => {
       }
     },
   });
-  if (!SELFTEST) health.start();
+  startLicense();
   let suspendedAt = 0;
   powerMonitor.on('suspend', () => { suspendedAt = Date.now(); eventlog.add('warn', T('PC masuk mode tidur')); });
   powerMonitor.on('resume', () => {
@@ -428,7 +489,7 @@ app.whenReady().then(() => {
   if (SELFTEST) {
     win.webContents.once('did-finish-load', async () => {
       try {
-        const res = await require('../tools/selftest')(win, store);
+        const res = await require('../tools/selftest')(win, store, { license, testKit: global.__mihrabLicenseTest, services: () => servicesOn });
         process.exitCode = res.every((r) => r.ok) ? 0 : 1;
       } catch (e) {
         console.error(e);

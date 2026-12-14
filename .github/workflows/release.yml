@@ -17,6 +17,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Pastikan kunci publik lisensi sudah diisi (src/license-key.js)
+        run: node -e "const k=require('./src/license-key.js').PUBLIC_KEY;if(!/^[A-Za-z0-9+/]{43}=$/.test(k)){console.error('PUBLIC_KEY di src/license-key.js kosong/tidak valid. Isi dengan public key dari Sendora (docs/sendora-license-server.md).');process.exit(1)}"
       - name: Buat Release untuk tag ini (kalau belum ada)
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \

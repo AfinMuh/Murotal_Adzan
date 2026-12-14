@@ -139,6 +139,7 @@ function murotalOpts() {
   return { loop: m.loop, shuffle: m.shuffle, volume: m.volume, resumeAfterInterrupt: m.resumeAfterInterrupt };
 }
 function playMurotal(i = 0) {
+  if (!LIC || !LIC.active) return;
   if (!D.murotal.playlist.length) return toast(t('Playlist murotal masih kosong.'));
   if (PHASE) toast(t('Sedang jeda sholat — murotal mulai setelah {time}.', { time: PHASE.end }));
   player.startMurotal(D.murotal.playlist, murotalOpts(), i);
@@ -307,6 +308,7 @@ function renderHome() {
     <h2>${esc(D.mosque.name)}</h2>
     <p class="hint">${esc(D.location.city)} · ${esc(t(METHODS[D.location.method] || ''))}</p>
     <div class="card" style="margin-bottom:16px">${today ? prayerStrip(today) : ''}</div>
+    ${LIC && LIC.warn ? `<div class="card lic-warn"><b>${t('Lisensi berakhir dalam {n} hari', { n: LIC.daysLeft })}</b> <span class="hint">${t('Hubungi penyedia Mihrab untuk memperpanjang, lalu tekan Cek sekarang di Pengaturan.')}</span></div>` : ''}
     <div class="home-grid">
       <div class="card home-murotal">
         <h3>${t('Murotal (level 1)')}</h3>
@@ -1204,6 +1206,7 @@ async function renderSetelan() {
       </div>
       <div class="card" id="speakerCard">${speakerCard()}</div>
       <div class="card" id="adminCard">${adminCard(STATUS.admin)}</div>
+      <div class="card" id="licCard">${licenseCard()}</div>
       <div class="card" id="updCard">${updateCard(U)}</div>
       <div class="card">
         <h3>${t('Data')}</h3>
@@ -1227,6 +1230,7 @@ async function renderSetelan() {
   bindAdminCard();
   bindSpeakerCard();
   bindUpdateButtons();
+  bindLicenseCard();
   $('#expData').onclick = async () => { const f = await api.exportData(); if (f) toast(t('Tersimpan:') + ' ' + f); };
   $('#impData').onclick = async () => {
     if (!confirm(t('Impor akan mengganti semua pengaturan saat ini (salinan lama disimpan). Lanjutkan?'))) return;
@@ -1259,6 +1263,130 @@ api.on('update:changed', (u) => {
   }
 });
 
+
+// ---------------- lisensi ----------------
+let LIC = null;
+const LIC_REASON = {
+  none: 'Masukkan kode lisensi dari penyedia Mihrab untuk mulai memakai aplikasi.',
+  no_key: 'Versi aplikasi ini belum dilengkapi kunci lisensi. Hubungi penyedia Mihrab.',
+  bad_token: 'Data lisensi di PC ini rusak. Aktifkan ulang dengan kode lisensi.',
+  bad_request: 'Masukkan kode lisensi.',
+  machine_mismatch: 'Lisensi ini milik komputer lain. Aktifkan dengan kode lisensi untuk PC ini.',
+  license_expired: 'Masa aktif lisensi sudah habis. Hubungi penyedia Mihrab untuk memperpanjang.',
+  clock_back: 'Jam PC mundur dari sebelumnya. Perbaiki tanggal & jam komputer, lalu cek ulang.',
+  offline_too_long: 'PC lebih dari 30 hari tidak tersambung ke server lisensi. Sambungkan ke internet lalu cek ulang.',
+  invalid_code: 'Kode lisensi tidak ditemukan. Periksa lagi penulisannya.',
+  revoked: 'Lisensi ini sudah dicabut oleh penyedia.',
+  code_expired: 'Kode lisensi sudah melewati batas waktu aktivasi.',
+  released: 'Lisensi sudah dilepas dari PC ini.',
+  max_devices: 'Lisensi ini sudah dipakai di jumlah PC maksimum.',
+  rate_limited: 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
+  network: 'Tidak bisa terhubung ke server lisensi. Periksa koneksi internet.',
+  server: 'Server lisensi sedang bermasalah. Coba lagi nanti.',
+};
+const licText = (code) => t(LIC_REASON[code] || LIC_REASON.server);
+function licDate(ms) { return ms ? new Date(ms).toLocaleDateString(LOC(), { day: 'numeric', month: 'long', year: 'numeric' }) : t('Seumur hidup'); }
+
+/** Layar aktivasi: menutupi seluruh aplikasi sampai lisensi aktif. */
+function renderLock(errCode) {
+  const el = $('#lock');
+  const on = !(LIC && LIC.active);
+  el.hidden = !on;
+  document.body.classList.toggle('locked', on);
+  if (!on) { el.innerHTML = ''; return; }
+  const reason = errCode || (LIC && (LIC.reason || LIC.error)) || 'none';
+  el.innerHTML = `
+    <div class="lock-box">
+      <img src="../../assets/icon.png" alt="" class="lock-logo" />
+      <h2>${t('Aktifkan Mihrab')}</h2>
+      <p class="hint">${t('Aplikasi ini memerlukan lisensi. Masukkan kode lisensi yang Anda terima dari penyedia Mihrab.')}</p>
+      <p class="${reason === 'none' ? 'hint' : 'err'}" id="lockMsg">${esc(licText(reason))}</p>
+      <input type="text" id="licCode" dir="ltr" autocomplete="off" spellcheck="false" placeholder="MHRB-XXXX-XXXX-XXXX" maxlength="40" ${LIC && LIC.configured === false ? 'disabled' : ''} />
+      <button class="btn primary big" id="licGo" ${LIC && LIC.configured === false ? 'disabled' : ''}>${t('Aktifkan')}</button>
+      <div class="lock-foot">
+        <button class="btn small" id="licRetry">${t('Cek ulang')}</button>
+        <select id="lockLang" class="small">${langOptions()}</select>
+      </div>
+      <p class="hint lock-id">${t('ID komputer ini')}: <b dir="ltr">${esc(LIC ? LIC.machineId : '')}</b></p>
+    </div>`;
+  const code = $('#licCode');
+  $('#lockLang').value = I18N.lang;
+  $('#lockLang').onchange = async (e) => {
+    D.settings = { ...D.settings, language: e.target.value };
+    await api.setData('settings', D.settings);
+    applyLanguage(e.target.value);
+    renderLock(errCode);
+  };
+  const go = async () => {
+    const btn = $('#licGo');
+    btn.disabled = true;
+    btn.textContent = t('Memeriksa…');
+    const r = await api.licenseActivate(code.value);
+    if (r.ok) { LIC = r.status; toast(t('Lisensi aktif. Terima kasih!')); renderLock(); render(); afterUnlock(); return; }
+    btn.disabled = false;
+    btn.textContent = t('Aktifkan');
+    $('#lockMsg').className = 'err';
+    $('#lockMsg').textContent = licText(r.error);
+  };
+  $('#licGo').onclick = go;
+  code.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  $('#licRetry').onclick = async () => {
+    $('#licRetry').disabled = true;
+    LIC = await api.licenseRefresh();
+    renderLock(LIC.active ? '' : (LIC.error || LIC.reason));
+    if (LIC.active) { render(); afterUnlock(); }
+  };
+  setTimeout(() => code.focus(), 50);
+}
+function afterUnlock() {
+  if (D.murotal.autoStart && D.murotal.playlist.length && !player.state().title) playMurotal();
+}
+api.on('license:changed', (st) => {
+  const was = LIC && LIC.active;
+  LIC = st;
+  renderLock();
+  if (!st.active) player.stopAll();
+  if (st.active && !was) afterUnlock();
+  if (['home', 'setelan'].includes(currentTab)) render();
+});
+
+function licenseCard() {
+  const L = LIC || {};
+  const when = L.lastCheck ? new Date(L.lastCheck).toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short' }) : '–';
+  return `
+    <h3>${t('Lisensi')}</h3>
+    <div class="row"><label>${t('Status')}</label><b class="${L.active ? (L.warn ? 'warn' : 'ok') : 'err'}">${t(L.active ? 'Aktif' : 'Tidak aktif')}</b></div>
+    <div class="row"><label>${t('Terdaftar untuk')}</label><span>${esc(L.customer || '–')}</span></div>
+    <div class="row"><label>${t('Kode')}</label><span dir="ltr">${esc(L.code || '–')}</span></div>
+    <div class="row"><label>${t('Berlaku sampai')}</label><span>${esc(licDate(L.expiresAt))}${L.daysLeft != null ? ' · ' + t('{n} hari lagi', { n: L.daysLeft }) : ''}</span></div>
+    <div class="row"><label>${t('Terakhir dicek ke server')}</label><span>${esc(when)}</span></div>
+    <div class="row"><label>${t('ID komputer ini')}</label><span dir="ltr">${esc(L.machineId || '')}</span></div>
+    ${L.error === 'network' ? `<p class="hint">${esc(licText('network'))} ${t('Aplikasi tetap berjalan; cek akan diulang otomatis.')}</p>` : ''}
+    <div class="row">
+      <button class="btn" id="licCheck">${t('Cek sekarang')}</button>
+      <button class="btn danger" id="licRelease">${t('Lepas lisensi dari PC ini…')}</button>
+    </div>
+    <p class="hint">${t('Lisensi dicek ke server tiap 12 jam. Perpanjangan dari penyedia langsung berlaku setelah dicek.')}</p>`;
+}
+function bindLicenseCard() {
+  const c = $('#licCheck');
+  if (!c) return;
+  c.onclick = async () => {
+    c.disabled = true;
+    LIC = await api.licenseRefresh();
+    toast(LIC.active ? (LIC.error === 'network' ? licText('network') : t('Lisensi sudah dicek.')) : licText(LIC.reason || LIC.error));
+    renderLock();
+    if (LIC.active) render();
+  };
+  $('#licRelease').onclick = async () => {
+    if (!confirm(t('Lepas lisensi dari PC ini? Aplikasi akan terkunci sampai diaktifkan lagi dengan kode lisensi.'))) return;
+    const r = await api.licenseDeactivate();
+    if (!r.ok) { toast(licText(r.error)); return; }
+    LIC = r.status;
+    renderLock();
+  };
+}
+
 // ---------------- mulai ----------------
 (async function init() {
   D = await api.getData();
@@ -1268,6 +1396,8 @@ api.on('update:changed', (u) => {
   STATUS = await api.status();
   POSTER_DIR = await api.posterDir();
   $('#ver').textContent = 'v' + STATUS.version;
+  LIC = await api.licenseStatus();
+  renderLock();
   await refreshTimes();
   render();
   renderNowbar(player.state());
@@ -1276,5 +1406,5 @@ api.on('update:changed', (u) => {
   const h = await api.healthGet();
   if (h.report.at) setHealth(h.report);
   setPhase(await api.getPhase());
-  if (D.murotal.autoStart && D.murotal.playlist.length) playMurotal();
+  if (LIC.active) afterUnlock();
 })();

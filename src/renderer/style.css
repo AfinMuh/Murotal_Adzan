@@ -414,3 +414,23 @@ body.theme-bento {
 @media (max-width: 760px) { .home-grid { grid-template-columns: 1fr; } }
 /* label lajur di bar atas tetap terbaca pada tema terang */
 .theme-kaca .lane.active:not(.top), .theme-bento .lane.active:not(.top) { color: var(--text); }
+
+
+/* ===== Layar aktivasi lisensi ===== */
+.lock { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: radial-gradient(900px 500px at 50% -10%, #1d4a3c66, transparent 70%), var(--bg); }
+body.locked > aside, body.locked > main { visibility: hidden; }
+.lock-box { width: min(460px, 100%); text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 34px 30px 24px; box-shadow: var(--shadow); }
+.lock-logo { width: 84px; height: 84px; border-radius: 22px; margin-bottom: 8px; }
+.lock-box h2 { margin: 6px 0 8px; }
+.lock-box .err, .lock-box .hint { margin: 8px 0; }
+.lock-box input#licCode { width: 100%; text-align: center; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; margin: 14px 0 10px; padding: 12px; }
+.lock-box .btn.big { width: 100%; padding: 12px; font-size: 16px; }
+.lock-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 10px; }
+.lock-foot select { width: auto; }
+.lock-id { font-size: 12px; margin-top: 14px !important; }
+.card.lic-warn { margin-bottom: 16px; border-color: #c9a43b99; box-shadow: inset 4px 0 0 #c9a43b, var(--shadow); }
+b.warn { color: #e0b84a; }
+.theme-kaca .lock, .theme-bento .lock { background: var(--bg); }
+.theme-kaca .lock-box { background: rgba(255,255,255,.75); }
+.lock-box h2 { text-align: center; justify-content: center; }
+.lock[hidden] { display: none; }

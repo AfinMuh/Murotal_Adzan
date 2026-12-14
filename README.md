@@ -76,6 +76,13 @@ Each TV can use its own layout by adding `?layout=<value>` to the address, e.g. 
 
 **Which address to use**: the Public Screen menu labels each address — *Wi-Fi / wired LAN* (use this one on the mosque TVs & phones), *VPN* (e.g. Tailscale, for devices outside the mosque on the same VPN), *This computer only* (localhost), and *virtual adapter* (WSL/Hyper-V/Docker; hidden because other devices can't open it).
 
+## Licence
+Mihrab must be activated before use. On first start the app shows an **Activate Mihrab** screen; enter the licence code (`MHRB-XXXX-XXXX-XXXX`) issued by the provider. Until then no adhan, schedules, recitation, public screen or phone panel run.
+- Each licence has an expiry date (or is lifetime) and a maximum number of PCs. The app checks with the licence server every 12 hours, so renewals and revocations apply automatically; Home shows a reminder 14 days before expiry.
+- Without internet the app keeps working for up to 30 days since its last successful check.
+- **Settings → Licence** shows the status, and has *Check now* and *Release licence from this PC* (to move it to another computer).
+- Licences are issued from the provider's Sendora admin page. The server side is specified in [docs/sendora-license-server.md](docs/sendora-license-server.md); its public key goes into `src/license-key.js` (releases fail while it is empty).
+
 ## Install
 Download from the **[Releases](https://github.com/AfinMuh/Murotal_Adzan/releases/latest)** page:
 - **Windows**: `Mihrab-Setup-x.y.z.exe` (installer, **updates automatically**).

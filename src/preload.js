@@ -5,6 +5,10 @@ contextBridge.exposeInMainWorld('api', {
   setData: (key, value) => ipcRenderer.invoke('data:set', key, value),
   exportData: () => ipcRenderer.invoke('data:export'),
   importData: () => ipcRenderer.invoke('data:import'),
+  licenseStatus: () => ipcRenderer.invoke('license:status'),
+  licenseActivate: (code) => ipcRenderer.invoke('license:activate', code),
+  licenseRefresh: () => ipcRenderer.invoke('license:refresh'),
+  licenseDeactivate: () => ipcRenderer.invoke('license:deactivate'),
   updateStatus: () => ipcRenderer.invoke('update:status'),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateInstall: () => ipcRenderer.invoke('update:install'),
@@ -38,7 +42,7 @@ contextBridge.exposeInMainWorld('api', {
   reportPlayer: (state) => ipcRenderer.send('player:state', state),
   pathForFile: (file) => webUtils.getPathForFile(file),
   on: (channel, fn) => {
-    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed', 'phase:changed', 'admin:control', 'data:changed', 'health:changed', 'health:probe', 'nav:tab'];
+    const allowed = ['player:trigger', 'player:stopAll', 'status:changed', 'update:changed', 'phase:changed', 'admin:control', 'data:changed', 'health:changed', 'health:probe', 'nav:tab', 'license:changed'];
     if (allowed.includes(channel)) ipcRenderer.on(channel, (_e, ...args) => fn(...args));
   },
 });

@@ -6,7 +6,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const I18N_ID = (store) => store.get().settings.language === 'id';
 
-module.exports = async function selftest(win, store) {
+module.exports = async function selftest(win, store, ctx = {}) {
   const media = process.env.SUARA_MEDIA;
   const out = process.env.SUARA_OUT;
   fs.mkdirSync(out, { recursive: true });
@@ -429,6 +429,73 @@ module.exports = async function selftest(win, store) {
     check('Layar publik: tema ' + th, new RegExp('\\bt-' + th + '\\b').test(c), c);
   }
   store.set('mosque', { ...store.get().mosque, theme: 'hijau' });
+
+  // 13. Lisensi: aplikasi terkunci tanpa kode dari Sendora (memakai kunci & API tiruan)
+  if (ctx.license && ctx.testKit) {
+    const L = ctx.license, K = ctx.testKit;
+    const now = Math.floor(Date.now() / 1000);
+    const lockShown = () => js(`getComputedStyle(document.getElementById('lock')).display !== 'none' && document.body.classList.contains('locked')`);
+    check('Lisensi: PC uji aktif & layanan jalan', L.status().active && ctx.services(), L.status());
+    // Token palsu / milik PC lain / habis / terlalu lama offline ditolak
+    const good = K.tokenFor(K.licenses['L-AKTIF'], K.machineId);
+    const [pl, sig] = good.split('.');
+    const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(pl.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()), exp: now + 9e8 })).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '.' + sig;
+    const v = {
+      good: L.verify(good).ok,
+      forged: L.verify(forged).reason,
+      other: L.verify(K.sign({ v: 1, lic: 'L-AKTIF', mid: 'x'.repeat(64), cus: 'X', iat: now, exp: now + 99999, chk: now })).reason,
+      expired: L.verify(K.sign({ v: 1, lic: 'L-AKTIF', mid: K.machineId, cus: 'X', iat: now - 99999, exp: now - 60, chk: now })).reason,
+      offline: L.verify(K.sign({ v: 1, lic: 'L-AKTIF', mid: K.machineId, cus: 'X', iat: now, exp: null, chk: now - 31 * 86400 })).reason,
+      lifetime: L.verify(K.sign({ v: 1, lic: 'L-AKTIF', mid: K.machineId, cus: 'X', iat: now, exp: null, chk: now })).ok,
+    };
+    check('Lisensi: token palsu, PC lain, habis & offline >30 hari ditolak', v.good && v.forged === 'bad_token' && v.other === 'machine_mismatch' && v.expired === 'license_expired' && v.offline === 'offline_too_long' && v.lifetime, v);
+    // Server gangguan tidak mengunci
+    K.down = true;
+    const soft = await js('api.licenseRefresh()');
+    K.down = false;
+    check('Lisensi: server gangguan tidak mengunci aplikasi', soft.active && !(await lockShown()), soft);
+    // Lepas dari PC ini → terkunci, semua layanan berhenti
+    await js('api.licenseDeactivate().then((r) => { LIC = r.status; renderLock(); })');
+    await sleep(800);
+    const pubDown = await fetch('http://127.0.0.1:' + store.get().settings.publicPort + '/api/data').then(() => 'jalan').catch(() => 'mati');
+    check('Lisensi: dilepas → aplikasi terkunci & layar publik mati', (await lockShown()) && !ctx.services() && pubDown === 'mati', { services: ctx.services(), pubDown });
+    // Aktivasi dengan kode salah / habis → pesan jelas
+    const tryCode = async (code) => {
+      await js(`document.getElementById('licCode').value = ${JSON.stringify(code)}; document.getElementById('licGo').click()`);
+      await sleep(1500);
+      return js(`(document.getElementById('lockMsg') || {}).textContent || ''`);
+    };
+    const wrong = await tryCode('MHRB-SALAH-0000-0000');
+    const old = await tryCode('mhrb-habs-habs-habs');
+    check('Lisensi: kode salah & kode habis ditolak dengan pesan', /tidak ditemukan|not found/i.test(wrong) && /habis|expired/i.test(old) && (await lockShown()), { wrong, old });
+    fs.writeFileSync(path.join(out, 'lisensi-terkunci.png'), (await win.webContents.capturePage()).toPNG());
+    // Kode benar (huruf kecil & spasi juga diterima) → terbuka, layanan jalan lagi
+    await tryCode('  mhrb-test-2345-abcd ');
+    await sleep(800);
+    const st = await js('LIC');
+    check('Lisensi: kode benar mengaktifkan & membuka aplikasi', st.active && st.customer === 'Masjid Baru' && st.daysLeft === 30 && !(await lockShown()) && ctx.services(), st);
+    await js(`document.querySelector('[data-tab="setelan"]').click()`);
+    await sleep(900);
+    const card = await js(`(document.getElementById('licCard') || {}).textContent || ''`);
+    check('Lisensi: kartu di Pengaturan', /Masjid Baru/.test(card) && /30/.test(card), card.slice(0, 160));
+    await js(`(() => { const c = document.getElementById('licCard'); const m = document.querySelector('main'); m.scrollTop = c.getBoundingClientRect().top + m.scrollTop - 90; })()`);
+    await sleep(300);
+    fs.writeFileSync(path.join(out, 'lisensi-setelan.png'), (await win.webContents.capturePage()).toPNG());
+    // Dicabut dari Sendora → terkunci saat cek berikutnya; perpanjangan ikut masuk
+    K.licenses['L-BARU'].status = 'revoked';
+    await js('api.licenseRefresh()');
+    await sleep(800);
+    const rev = L.status();
+    check('Lisensi: dicabut di server → aplikasi terkunci', !rev.active && rev.reason === 'revoked' && (await lockShown()) && !ctx.services(), rev);
+    K.licenses['L-BARU'].status = 'active';
+    K.licenses['L-BARU'].exp = now + 400 * 86400;
+    await tryCode('MHRB-TEST-2345-ABCD');
+    await sleep(800);
+    const back = L.status();
+    check('Lisensi: diaktifkan lagi dengan masa aktif baru', back.active && back.daysLeft >= 399 && ctx.services() && !(await lockShown()), back);
+  } else {
+    check('Lisensi: perlengkapan uji tersedia', false, 'testKit tidak ada');
+  }
 
   // Kembalikan
   store.set('kas', { ...store.get().kas, currency: 'IDR' });
