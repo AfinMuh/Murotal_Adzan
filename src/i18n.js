@@ -710,6 +710,9 @@
     "Kaca (terang transparan)": "Glass (light, translucent)",
     "Berikutnya": "Next",
     "Sebelumnya": "Previous",
+    "Kartu besar (kisi)": "Big cards (grid)",
+    "Minimalis": "Minimal",
+    "Cincin hitung mundur": "Countdown ring",
   };
   I18N.dict.ar = {
     "Belum ada file.": "لا توجد ملفات بعد.",
@@ -1331,6 +1334,9 @@
     "Kaca (terang transparan)": "زجاجي (فاتح شفاف)",
     "Berikutnya": "التالي",
     "Sebelumnya": "السابق",
+    "Kartu besar (kisi)": "بطاقات كبيرة (شبكة)",
+    "Minimalis": "بسيط",
+    "Cincin hitung mundur": "حلقة العد التنازلي",
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = I18N;

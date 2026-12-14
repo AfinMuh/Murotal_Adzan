@@ -10,7 +10,7 @@ const { kasSummary } = require('./kas');
 const I18N = require('./i18n');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-const LAYOUTS = ['klasik', 'samping', 'potret', 'besar'];
+const LAYOUTS = ['klasik', 'samping', 'potret', 'besar', 'kisi', 'minimal', 'cincin'];
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 function fridaysOfMonth(year, month) {

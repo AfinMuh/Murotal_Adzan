@@ -334,12 +334,12 @@ module.exports = async function selftest(win, store) {
     return r;
   };
   const layoutsOk = [];
-  for (const [l, w, h] of [['klasik', 1280, 720], ['samping', 1280, 720], ['potret', 720, 1280], ['besar', 1280, 720]]) {
+  for (const [l, w, h] of [['klasik', 1280, 720], ['samping', 1280, 720], ['potret', 720, 1280], ['besar', 1280, 720], ['kisi', 1280, 720], ['minimal', 1280, 720], ['cincin', 1280, 720]]) {
     const cls = await shotL(`${l}-biasa`, `?mode=biasa&layout=${l}`, w, h);
     await shotL(`${l}-jumat`, `?mode=jumat&layout=${l}`, w, h);
     layoutsOk.push(new RegExp('\\bl-' + l + '\\b').test(cls));
   }
-  check('Layar publik: 4 tata letak lewat ?layout=', layoutsOk.every(Boolean), layoutsOk);
+  check('Layar publik: 7 tata letak lewat ?layout=', layoutsOk.every(Boolean), layoutsOk);
   store.set('settings', { ...store.get().settings, publicLayout: 'samping' });
   const pubL = await fetch(`http://127.0.0.1:${port}/api/public`).then((r) => r.json());
   check('Layar publik: tata letak dari pengaturan', pubL.layout === 'samping' && /\bl-samping\b/.test(await shotL('setelan-samping', '')), pubL.layout);
@@ -389,6 +389,7 @@ module.exports = async function selftest(win, store) {
   await shotL('kaca-jumat', '?mode=jumat', 1920, 1080);
   await shotL('kaca-iqamah', '?mode=iqamah', 1920, 1080);
   await shotL('kaca-samping', '?mode=biasa&layout=samping', 1920, 1080);
+  for (const l of ['kisi', 'minimal', 'cincin']) await shotL('kaca-' + l, '?mode=biasa&layout=' + l, 1920, 1080);
   check('Layar publik: tema Kaca', /\bt-kaca\b/.test(kacaPub), kacaPub);
   store.set('mosque', { ...store.get().mosque, theme: 'hijau' });
 

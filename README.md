@@ -2,97 +2,115 @@
 
 <img src="assets/logo.svg" width="96" alt="Mihrab" />
 
-*(sebelumnya bernama Suara Masjid — data dan pengaturan lama tetap dipakai setelah update)*
+*(formerly called Suara Masjid — existing data and settings are kept after updating)*
 
-Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan 3 level prioritas:
+A desktop app (Windows & Linux) that plays mosque audio automatically, with 3 priority levels:
 
-| Level | Fitur | Perilaku |
+| Level | Feature | Behaviour |
 |---|---|---|
-| 1 (terendah) | **Murotal** — playlist .mp3/.wav/.mp4 | Berulang/acak; dijeda otomatis saat level lebih tinggi bunyi, lalu dilanjutkan dari posisi terakhir |
-| 2 | **Jadwal audio** | Jam tetap atau relatif waktu sholat (mis. tarhim 15 menit sebelum Subuh); setiap hari / tanggal tertentu / rentang tanggal; bisa dibatasi hari (mis. Senin & Jumat 05:00) |
-| 3 (tertinggi) | **Adzan** otomatis | Waktu sholat dihitung offline dari lokasi masjid di mana pun di dunia; file adzan bisa dipasang sendiri per waktu |
+| 1 (lowest) | **Quran recitation (murotal)** — .mp3/.wav/.mp4 playlist | Repeat/shuffle; paused automatically when a higher level plays, then resumed from where it left off |
+| 2 | **Audio schedules** | Fixed time or relative to a prayer time (e.g. tarhim 15 minutes before Fajr); every day / specific dates / date ranges; can be limited to weekdays (e.g. Monday & Friday 05:00) |
+| 3 (highest) | Automatic **adhan** | Prayer times are calculated offline for the mosque's location anywhere in the world; you can set your own adhan file for each prayer |
 
-**Jeda iqamah & mode sholat**: setelah adzan, murotal & jadwal ditahan sampai sholat selesai, lalu dilanjutkan otomatis. Jadwal yang jatuh di dalam jeda ditunda. Menit adzan→iqamah dan lama sholat diatur per waktu (Jumat: adzan→khotbah→iqamah). Ada bel iqamah opsional, dan tombol "Akhiri jeda" kalau sholat selesai lebih cepat.
+**Iqamah pause & prayer mode**: after the adhan, recitation and schedules are held until the prayer is over, then resume automatically. Schedules that fall inside the pause are postponed. Minutes from adhan to iqamah and the prayer length are set per prayer (Friday: adhan → sermon → iqamah). There is an optional iqamah bell, and an "End pause" button for when the prayer finishes early.
 
-**Keandalan**:
-- Kartu *Kesehatan sistem* di Beranda. Pemeriksaan berjalan saat aplikasi dibuka, tiap 6 jam, dan setelah PC bangun dari tidur. Yang dicek:
-  - file adzan hilang atau rusak (dicoba diputar sungguhan)
-  - file murotal/jadwal/poster yang hilang
-  - jam PC dibanding jam internet (NTP)
-  - speaker pilihan terlepas
-  - PC sempat tidur, beserta adzan yang terlewat
-  - server mati
-  - disk hampir penuh
-- Masalah baru memunculkan notifikasi Windows dan juga tampil di panel HP.
-- Pilih speaker/output suara di Pengaturan, dilengkapi tombol tes. Bila speaker itu dicabut, suara otomatis pindah ke speaker bawaan.
-- *Riwayat* kejadian tersimpan di disk (`riwayat.log` di folder data): adzan/jadwal yang diputar, file gagal, tidur/bangun, crash.
-- Bila tampilan aplikasi crash atau macet, aplikasi memuat ulang sendiri.
+**Reliability**:
+- A *System health* card on the Home page. Checks run when the app opens, every 6 hours, and after the PC wakes from sleep. It checks:
+  - missing or broken adhan files (each one is actually test-played)
+  - missing recitation/schedule/poster files
+  - the PC clock against internet time (NTP)
+  - a disconnected output speaker
+  - whether the PC slept, and any adhan it missed
+  - the server being down
+  - a nearly full disk
+- New problems raise a Windows notification and also show in the phone panel.
+- Choose the speaker/audio output in Settings, with a test button. If that speaker is unplugged, sound moves to the default speaker automatically.
+- An event *history* is saved to disk (`riwayat.log` in the data folder): adhan/schedules played, failed files, sleep/wake, crashes.
+- If the app window crashes or freezes, the app reloads itself.
 
-**Panel admin lewat HP**: Pengaturan → Panel admin lewat HP → buat PIN (6–12 angka) lalu pindai kode QR dengan HP yang tersambung ke Wi-Fi masjid. Dari HP pengurus bisa memutar/menjeda murotal, menghentikan suara, mengakhiri jeda sholat, menyalakan/mematikan & memutar jadwal, mengubah teks berjalan, mengisi jadwal khotbah, mencatat kas, dan mengunggah poster dari galeri/kamera. Panel berjalan di port 8788, hanya menerima jaringan lokal/Tailscale (tidak lewat URL publik internet), dan terkunci 5 menit setelah 5 kali salah PIN.
+**Phone admin panel**: Settings → Phone admin panel → create a PIN (6–12 digits), then scan the QR code with a phone on the mosque Wi-Fi. From the phone, caretakers can play/pause recitation, stop all sound, end the prayer pause, turn schedules on/off and play them, edit the scrolling text, fill in the Friday sermon roster, record cash entries, and upload posters from the gallery/camera. The panel runs on port 8788, only accepts the local network/Tailscale (never the public internet URL), and locks for 5 minutes after 5 wrong PINs.
 
-**Slide poster & kas masjid**: layar publik bergantian menampilkan jadwal → laporan kas (pekanan Jumat–Kamis atau bulanan) → poster (gambar dengan rentang tanggal tampil). Slide berhenti beberapa menit menjelang adzan. Kas dicatat di menu Kas Masjid dan bisa diekspor ke CSV.
+**Poster & mosque cash slides**: the public screen rotates between timetable → cash report (weekly Friday–Thursday or monthly) → posters (images with a display date range). Slides stop a few minutes before the adhan. Cash is recorded in the Mosque Cash menu and can be exported to CSV.
 
-**Pilihan bahasa (English / Indonesia / العربية)**: Pengaturan → Umum. Bahasa bawaan instalasi baru adalah **English**; data lama yang sudah dipakai tetap memakai bahasanya.
-- *Bahasa aplikasi* mengatur aplikasi PC, menu tray, notifikasi, dan pesan kesehatan. Panel HP mengikuti bahasa ini, tapi tiap HP bisa memilih bahasanya sendiri dari menu di pojok atas.
-- *Bahasa layar publik* diatur terpisah (juga ada di menu Layar Publik), misalnya aplikasi berbahasa Indonesia sementara TV menampilkan bahasa Arab.
-- Bahasa Arab memakai tata letak kanan-ke-kiri. Nama hari, bulan, dan tanggal Hijriah ikut bahasa yang dipilih; angka jam tetap 0–9.
+**Languages (English / Indonesian / العربية)**: Settings → General. New installs default to **English**; existing data keeps its language.
+- *App language* covers the PC app, tray menu, notifications and health messages. The phone panel follows it, but each phone can pick its own language from the menu at the top.
+- *Public screen language* is set separately (also in the Public Screen menu), e.g. the app in English while the TV shows Arabic.
+- Arabic uses a right-to-left layout. Day and month names and the Hijri date follow the chosen language; clock digits stay 0–9.
 
-**Dipakai di negara mana saja**:
-- *Lokasi*: menu Adzan & Lokasi → **Cari kota** (seluruh dunia, butuh internet sekali saja; yang dikirim hanya nama kota ke layanan gratis Open-Meteo). Setelah itu semua perhitungan berjalan offline. Tanpa internet: pilih kota Indonesia dari daftar, atau isi lintang/bujur manual.
-- *Metode perhitungan* dipilih otomatis sesuai negara dan bisa diganti: Kemenag RI, JAKIM, MUIS, Umm al-Qura, Dubai, Kuwait, Qatar, Diyanet (Turki), Teheran, Mesir, Karachi, ISNA, Moonsighting Committee, UOIF (Prancis), Rusia, Aljazair, Maroko, Tunisia, Muslim World League. Koreksi menit (ihtiyath) mengikuti bawaan metode; tombol *Kembalikan ke bawaan metode* tersedia.
-- *Lintang tinggi* (Inggris, Skandinavia, Kanada, dll.): aturan Subuh/Isya saat malam pendek bisa dipilih (otomatis / tengah malam / sepertujuh malam / sudut fajar). Di wilayah kutub dipakai lintang aman terdekat; bandingkan dengan jadwal otoritas setempat.
-- *Zona waktu*: aplikasi memperingatkan di Beranda bila zona waktu PC tidak sama dengan zona waktu lokasi masjid.
-- *Format jam* 24 jam atau 12 jam (AM/PM) — Pengaturan → Umum; berlaku di aplikasi, layar publik, dan panel HP.
-- *Mata uang kas*: Kas Masjid → Mata uang (IDR, MYR, SGD, USD, EUR, GBP, SAR, AED, TRY, PKR, INR, EGP, NGN, dan lainnya). Otomatis mengikuti negara saat kota dipilih, selama belum ada transaksi.
-- *Instalasi baru* berbahasa English. Di luar Indonesia (menurut negara Windows/Linux), lokasi awal hanya contoh (Makkah) dan Beranda mengingatkan untuk mencari kota masjid.
-- Data yang diketik pengurus (nama masjid, teks berjalan, nama khatib, nama jadwal) tidak diterjemahkan.
+**Works in any country**:
+- *Location*: Adhan & Location → **Search city** (worldwide, needs internet once; only the typed city name is sent to the free Open-Meteo service). After that everything is calculated offline. Without internet: pick an Indonesian city from the list, or enter latitude/longitude manually.
+- *Calculation method* is chosen automatically by country and can be changed: Kemenag RI, JAKIM, MUIS, Umm al-Qura, Dubai, Kuwait, Qatar, Diyanet (Turkey), Tehran, Egypt, Karachi, ISNA, Moonsighting Committee, UOIF (France), Russia, Algeria, Morocco, Tunisia, Muslim World League. Minute adjustments (ihtiyath) follow the method's defaults; a *Reset to method defaults* button is available.
+- *High latitudes* (UK, Scandinavia, Canada, etc.): the Fajr/Isha rule for short nights can be chosen (automatic / middle of the night / seventh of the night / twilight angle). In polar regions the nearest safe latitude is used; compare with your local authority's timetable.
+- *Time zone*: the Home page warns when the PC's time zone differs from the mosque location's time zone.
+- *Clock format* 24-hour or 12-hour (AM/PM) — Settings → General; applies to the app, public screen and phone panel.
+- *Cash currency*: Mosque Cash → Currency (IDR, MYR, SGD, USD, EUR, GBP, SAR, AED, TRY, PKR, INR, EGP, NGN and more). It follows the country automatically when a city is chosen, as long as there are no entries yet.
+- *New installs* are in English. Outside Indonesia (based on the Windows/Linux country), the starting location is only an example (Makkah) and the Home page reminds you to search for the mosque's city.
+- Text typed by caretakers (mosque name, scrolling text, preacher names, schedule names) is not translated.
 
-Ada juga **layar jadwal sholat publik** (`http://IP-PC:8787`) untuk TV/HP di jaringan yang sama. **Satu alamat untuk semua tampilan** — berganti sendiri mengikuti jam:
-- biasa: jadwal sholat + hitung mundur ke waktu berikutnya (dan slide kas/poster bila aktif);
-- setelah adzan: **menuju iqamah** (hitung mundur besar);
-- hari Jumat (bila data khotbah diisi) sampai sholat Jumat selesai: **tampilan Jumat** dengan khatib, imam, muadzin, dan tema — kolom yang kosong tidak ditampilkan; saat khotbah berlangsung semua data itu tampil di layar khotbah;
-- **sholat berlangsung**: layar redup.
+**Themes**:
+- *App appearance* (Settings → General): **Dark** (emerald, default) or **Glass** — light, translucent cards over a soft blurred background, with a slim icon menu.
+- *Public screen colour theme* (Public Screen): Emerald, Night blue, Wood brown, Light, or **Glass**.
 
-Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat lewat Cloudflare Quick Tunnel (opsional, perlu `cloudflared`).
+### Public prayer-times screen
+Open `http://PC-IP:8787` on any TV/phone on the same network. **One address covers every view** — it switches by itself with the clock:
+- normal: prayer times + countdown to the next prayer (plus cash/poster slides when enabled);
+- after the adhan: **countdown to iqamah** (large);
+- on Friday (when sermon details are filled in) until Friday prayer ends: a **Friday view** with preacher (khatib), imam, muadhin and topic — empty fields are hidden; during the sermon all of them appear on the sermon screen;
+- **prayer in progress**: the screen dims.
 
-**Tata letak layar publik** (Layar Publik → Tata letak): *Klasik* (jadwal di bawah), *Daftar di samping*, *TV berdiri (potret)*, dan *Jam besar*. Tiap TV bisa memakai tata letak sendiri dengan menambahkan `?layout=klasik|samping|potret|besar` di akhir alamat.
+The sermon roster can be filled in for months ahead. An internet URL can be created with a Cloudflare Quick Tunnel (optional, needs `cloudflared`).
 
-**Alamat yang dipakai**: menu Layar Publik memberi label tiap alamat — *Wi-Fi / kabel LAN* (pakai ini di TV & HP masjid), *VPN* (mis. Tailscale, untuk perangkat di luar masjid yang memasang VPN yang sama), *Komputer ini saja* (localhost), dan *adaptor virtual* (WSL/Hyper-V/Docker; disembunyikan karena tidak bisa dibuka perangkat lain).
+**Layouts** (Public Screen → Layout):
 
-## Instal
-Unduh dari halaman **[Releases](https://github.com/AfinMuh/Murotal_Adzan/releases/latest)**:
-- **Windows**: `Mihrab-Setup-x.y.z.exe` (installer, **bisa update otomatis**).
-- **Linux**: `Mihrab-x.y.z-x86_64.AppImage` (`chmod +x` lalu jalankan) atau `Mihrab-x.y.z-amd64.deb` (`sudo apt install ./…deb`), keduanya bisa update otomatis.
+| Layout | URL value | Description |
+|---|---|---|
+| Classic | `klasik` | Countdown in the middle, prayer times along the bottom |
+| List at the side | `samping` | Countdown on the left, prayer times as a list on the right |
+| Vertical TV | `potret` | For TVs mounted in portrait (9:16) |
+| Big clock | `besar` | Huge clock in the centre, readable from far away |
+| Big cards (grid) | `kisi` | All seven times as large cards filling the screen |
+| Minimal | `minimal` | Only the essentials: thin type, no boxes |
+| Countdown ring | `cincin` | A ring that fills up from the previous prayer to the next |
 
-Installer belum ditandatangani, jadi Windows SmartScreen mungkin memberi peringatan ("More info → Run anyway"). Izinkan juga akses jaringan di firewall agar TV/HP bisa membuka layar publik.
+Each TV can use its own layout by adding `?layout=<value>` to the address, e.g. `http://192.168.1.7:8787/?layout=kisi`.
 
-## Catatan
-- Zona waktu mengikuti jam komputer, jadi pastikan jam & zona waktu PC benar.
-- File audio diputar dari lokasi aslinya (tidak disalin).
-- Tombol ✕ menyembunyikan aplikasi ke tray; aplikasi tetap berjalan. Keluar lewat menu tray.
+**Which address to use**: the Public Screen menu labels each address — *Wi-Fi / wired LAN* (use this one on the mosque TVs & phones), *VPN* (e.g. Tailscale, for devices outside the mosque on the same VPN), *This computer only* (localhost), and *virtual adapter* (WSL/Hyper-V/Docker; hidden because other devices can't open it).
 
-## Update otomatis
-Aplikasi memeriksa [GitHub Releases](https://github.com/AfinMuh/Murotal_Adzan/releases) tiap 6 jam (pertama kali 1 menit setelah dibuka). Update diunduh di latar belakang, lalu **dipasang saat senggang**: tidak ada audio yang diputar dan tidak ada adzan/jadwal dalam 20 menit ke depan. Aplikasi lalu terbuka lagi dengan sendirinya. Pengaturan & jadwal tidak hilang.
-Bisa juga dicek atau dipasang manual di **Pengaturan → Pembaruan aplikasi**. Di sana ada juga kolom alamat server update sendiri, kalau suatu saat tidak memakai GitHub (folder di web yang berisi `latest.yml` + installer).
+## Install
+Download from the **[Releases](https://github.com/AfinMuh/Murotal_Adzan/releases/latest)** page:
+- **Windows**: `Mihrab-Setup-x.y.z.exe` (installer, **updates automatically**).
+- **Linux**: `Mihrab-x.y.z-x86_64.AppImage` (`chmod +x`, then run) or `Mihrab-x.y.z-amd64.deb` (`sudo apt install ./…deb`); both update automatically.
 
-## Cara merilis versi baru
-1. Ubah `"version"` di `package.json` (mis. `1.1.0` → `1.1.1`) lalu commit.
-2. Buat & push tag yang sama dengan awalan `v`:
+The installer is not code-signed yet, so Windows SmartScreen may show a warning ("More info → Run anyway"). Also allow network access in the firewall so TVs/phones can open the public screen.
+
+## Notes
+- The time zone follows the computer's clock, so make sure the PC's time and time zone are correct.
+- Audio files are played from their original location (they are not copied).
+- The ✕ button hides the app to the tray; it keeps running. Quit from the tray menu.
+
+## Automatic updates
+The app checks [GitHub Releases](https://github.com/AfinMuh/Murotal_Adzan/releases) every 6 hours (first check 1 minute after opening). Updates download in the background and are **installed when the app is idle**: nothing playing and no adhan/schedule within the next 20 minutes. The app then reopens by itself. Settings and schedules are kept.
+You can also check or install manually in **Settings → App updates**. There is also a field for your own update server, in case you stop using GitHub (a web folder containing `latest.yml` + the installer).
+
+## Releasing a new version
+1. Change `"version"` in `package.json` (e.g. `1.3.1` → `1.3.2`) and commit.
+2. Create & push a tag with the same version prefixed by `v`:
    ```
-   git tag v1.1.1
+   git tag v1.3.2
    git push origin main --tags
    ```
-3. GitHub Actions (`.github/workflows/release.yml`) otomatis membangun installer .exe + AppImage/.deb dan menerbitkannya di Releases (±10–15 menit). Semua PC yang terpasang akan memperbarui diri sendiri.
+3. GitHub Actions (`.github/workflows/release.yml`) builds the .exe installer + AppImage/.deb and publishes them to Releases (about 10–15 minutes). Every installed PC then updates itself.
 
-Versi tag harus selalu **lebih tinggi** dari versi sebelumnya, dan jangan menghapus file `latest.yml` / `latest-linux.yml` dari Release.
+The tag version must always be **higher** than the previous one, and never delete `latest.yml` / `latest-linux.yml` from a Release.
 
-## Pengembangan
+## Development
 ```
 npm install
-npm start              # jalankan
-npm run dist:win       # build .exe (di Windows)
-npm run dist:linux     # build Linux (di Linux, atau via Docker electronuserland/builder:20)
+npm start              # run
+npm run dist:win       # build the .exe (on Windows)
+npm run dist:linux     # build for Linux (on Linux, or via Docker electronuserland/builder:20)
+npm run icon           # regenerate icons from assets/logo.svg
 ```
-Uji otomatis: set `SUARA_SELFTEST=1`, `SUARA_SELFTEST_DIR`, `SUARA_MEDIA`, `SUARA_OUT` lalu jalankan `npx electron .`.
+Automated test: set `SUARA_SELFTEST=1`, `SUARA_SELFTEST_DIR`, `SUARA_MEDIA`, `SUARA_OUT`, then run `npx electron . --disable-gpu`.
 
-Terjemahan ada di `src/i18n.js` (satu file untuk aplikasi, layar publik, dan panel HP). Kuncinya adalah kalimat bahasa Indonesia; teks yang belum diterjemahkan tampil dalam bahasa Indonesia. Setelah menambah atau mengubah teks, jalankan `node tools/i18n-check.js` untuk melihat kalimat yang belum punya terjemahan English/Arab.
+Translations live in `src/i18n.js` (one file for the app, public screen and phone panel). The keys are Indonesian sentences; untranslated text is shown in Indonesian. After adding or changing text, run `node tools/i18n-check.js` to list sentences that are missing an English/Arabic translation.

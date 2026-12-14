@@ -20,7 +20,7 @@
   var slideIdx = 0, slideStart = Date.now(), slideKey = '';
   var mode = (location.search.match(/mode=(\w+)/) || [])[1]; // ?mode=jumat / ?mode=biasa untuk pratinjau
   // ?layout=samping dst.: tata letak khusus untuk TV ini (mengalahkan pilihan di aplikasi)
-  var urlLayout = (location.search.match(/layout=(klasik|samping|potret|besar)/) || [])[1];
+  var urlLayout = (location.search.match(/layout=(klasik|samping|potret|besar|kisi|minimal|cincin)/) || [])[1];
   var D = null;
   var clockOffset = 0; // selisih jam perangkat dengan jam komputer masjid
   var lastDay = '';
@@ -169,6 +169,10 @@
     $('nextName').textContent = name;
     $('count').textContent = cd;
     $('nextAt').textContent = T(next.besok ? 'Besok' : 'Pukul') + ' ' + TM(next.t);
+    // Kemajuan dari waktu sholat sebelumnya ke berikutnya (dipakai tata letak "cincin")
+    var prevS = cur ? toMin(D.today[cur]) * 60 : toMin(D.today.isha) * 60 - 86400;
+    var p = Math.max(0, Math.min(100, (nowS - prevS) / Math.max(1, next.s - prevS) * 100));
+    document.body.style.setProperty('--p', p.toFixed(2));
     $('jNextName').textContent = name;
     $('jCount').textContent = cd;
 

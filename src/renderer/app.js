@@ -896,7 +896,7 @@ function renderKhotbah() {
 }
 
 // ---------------- LAYAR PUBLIK ----------------
-const LAYOUTS = [['klasik', 'Klasik (jadwal di bawah)'], ['samping', 'Daftar di samping'], ['potret', 'TV berdiri (potret)'], ['besar', 'Jam besar']];
+const LAYOUTS = [['klasik', 'Klasik (jadwal di bawah)'], ['samping', 'Daftar di samping'], ['potret', 'TV berdiri (potret)'], ['besar', 'Jam besar'], ['kisi', 'Kartu besar (kisi)'], ['minimal', 'Minimalis'], ['cincin', 'Cincin hitung mundur']];
 async function renderPublik() {
   STATUS = await api.status();
   const el = $('#tab-publik');

@@ -308,3 +308,63 @@ body.t-kaca::before {
 .t-kaca .phase:not(.sholat) { background: rgba(236,224,202,.55); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
 .t-kaca .ph-title { color: var(--accent); }
 .t-kaca .slide-poster { border-color: rgba(255,255,255,.78); }
+
+
+/* ================= Tata letak tambahan ================= */
+/* Kartu besar (kisi): 7 waktu sholat sebagai kartu besar memenuhi layar, hitung mundur ringkas di atasnya */
+.l-kisi .hero { flex: 0 0 auto; padding: 1.6vh 3vw; }
+.l-kisi .hero .next { display: flex; align-items: baseline; justify-content: center; gap: 1.6vw; flex-wrap: wrap; }
+.l-kisi .next .label { font-size: clamp(16px, 2.4vw, 50px); }
+.l-kisi .count { font-size: clamp(32px, 5vw, 110px); }
+.l-kisi .friday-mini { display: none; }
+.l-kisi .times { flex: 1; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 1fr; gap: 1.4vw; padding: 0 3vw 2.5vh; }
+.l-kisi .tile { grid-column: span 3; display: flex; flex-direction: column; justify-content: center; border-radius: 22px; }
+.l-kisi .tile:nth-child(n+5) { grid-column: span 4; }
+.l-kisi .tile small { font-size: clamp(16px, 2.2vw, 48px); }
+.l-kisi .tile b { font-size: clamp(32px, 6vw, 140px); }
+.l-kisi .tile.next { transform: scale(1.02); }
+
+/* Minimalis: hanya yang penting, huruf tipis, tanpa kotak */
+.l-minimal .top { border-bottom: 0; }
+.l-minimal .ident h1 { font-size: clamp(18px, 2vw, 44px); font-weight: 600; }
+.l-minimal #clock { font-size: clamp(30px, 3.6vw, 80px); font-weight: 600; }
+.l-minimal .next .label { font-size: clamp(20px, 2.8vw, 60px); letter-spacing: .02em; }
+.l-minimal .count { font-size: clamp(70px, 15vw, 330px); font-weight: 300; letter-spacing: -.02em; }
+.l-minimal .friday-mini { display: none; }
+.l-minimal .times { gap: 0; padding-bottom: 4vh; }
+.l-minimal .tile, .t-kaca.l-minimal .tile { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; border-inline-start: 1px solid var(--line); }
+.l-minimal .tile:first-child { border-inline-start: 0; }
+.l-minimal .tile b { font-weight: 400; }
+.l-minimal .tile.next, .t-kaca.l-minimal .tile.next { background: none; transform: none; box-shadow: none; color: var(--accent); }
+.l-minimal .tile.next small { color: var(--accent); }
+.l-minimal .tile.next b { font-weight: 700; }
+.t-kaca.l-minimal .tile { border-inline-start-color: rgba(29,42,38,.15); }
+.t-kaca.l-minimal .hero .next { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Cincin hitung mundur: lingkaran yang terisi dari waktu sholat sebelumnya ke berikutnya */
+.l-cincin .hero .next {
+  width: clamp(260px, 44vw, 900px); height: clamp(260px, 44vw, 900px); border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(closest-side, var(--bg2) 89%, transparent 90%), conic-gradient(var(--accent) calc(var(--p, 0) * 1%), rgba(255,255,255,.1) 0);
+  box-shadow: 0 0 60px rgba(0,0,0,.25);
+}
+.l-cincin .count { font-size: clamp(40px, 8vw, 170px); }
+.l-cincin .hero .next .label { font-size: clamp(16px, 2vw, 44px); }
+body.t-kaca.l-cincin .hero .next { background: radial-gradient(closest-side, #f8f3ea 89%, transparent 90%), conic-gradient(#0f8a6a calc(var(--p, 0) * 1%), rgba(29,42,38,.1) 0); border: 0; }
+body.t-terang.l-cincin .hero .next { background: radial-gradient(closest-side, #fff 89%, transparent 90%), conic-gradient(var(--accent) calc(var(--p, 0) * 1%), rgba(0,0,0,.08) 0); }
+
+@media (min-width: 761px) {
+  body.l-kisi, body.l-minimal, body.l-cincin { height: 100vh; min-height: 0; overflow: hidden; }
+  .l-kisi .tile b { font-size: min(6vw, 11vh); }
+  .l-kisi .tile small { font-size: min(2.2vw, 3.8vh); }
+  .l-kisi .count { font-size: min(5vw, 8vh); }
+  .l-kisi .top { padding-top: 1.6vh; padding-bottom: 1.6vh; }
+  .l-minimal .count { font-size: min(14vw, 24vh); }
+  .l-minimal .hero { min-height: 0; }
+  .l-minimal .times { padding-bottom: 2vh; }
+  .l-cincin .hero .next { width: min(38vw, 50vh); height: min(38vw, 50vh); }
+  .l-cincin .count { font-size: min(7vw, 9vh); }
+  .l-cincin .hero { min-height: 0; padding-top: 1vh; padding-bottom: 1vh; }
+  .l-cincin .top { padding-top: 1.4vh; padding-bottom: 1.4vh; }
+  .l-cincin #clock { font-size: min(6vw, 9vh); }
+}
