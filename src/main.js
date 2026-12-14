@@ -21,6 +21,11 @@ const geo = require('./geo');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 const SELFTEST = process.env.SUARA_SELFTEST === '1';
+// Nama aplikasi kini "Mihrab"; data lama tetap dipakai dari folder "Suara Masjid" bila sudah ada.
+{
+  const oldData = path.join(app.getPath('appData'), 'Suara Masjid');
+  if (fs.existsSync(path.join(oldData, 'data.json'))) app.setPath('userData', oldData);
+}
 if (process.env.SUARA_DATA_DIR) app.setPath('userData', process.env.SUARA_DATA_DIR); // folder data alternatif
 if (SELFTEST) {
   app.setPath('userData', process.env.SUARA_SELFTEST_DIR);
@@ -82,7 +87,7 @@ function createWindow() {
     height: 800,
     minWidth: 900,
     minHeight: 600,
-    title: 'Suara Masjid',
+    title: 'Mihrab',
     icon: ICON,
     backgroundColor: '#0f1f1a',
     autoHideMenuBar: true,
@@ -124,14 +129,14 @@ function createTray() {
   } catch {
     return;
   }
-  tray.setToolTip('Suara Masjid');
+  tray.setToolTip('Mihrab');
   buildTrayMenu();
   tray.on('click', () => { win.isVisible() ? win.focus() : win.show(); });
 }
 function buildTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: T('Buka Suara Masjid'), click: () => { win.show(); win.focus(); } },
+    { label: T('Buka Mihrab'), click: () => { win.show(); win.focus(); } },
     { label: T('Buka layar jadwal publik'), click: () => shell.openExternal(`http://localhost:${serverState.port}`) },
     { type: 'separator' },
     { label: T('Hentikan semua suara'), click: () => send('player:stopAll') },
@@ -167,7 +172,7 @@ function applyAutoLaunch(enabled) {
     if (enabled) {
       const exec = process.env.APPIMAGE || process.execPath;
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(file, `[Desktop Entry]\nType=Application\nName=Suara Masjid\nExec="${exec}" --hidden\nX-GNOME-Autostart-enabled=true\n`);
+      fs.writeFileSync(file, `[Desktop Entry]\nType=Application\nName=Mihrab\nExec="${exec}" --hidden\nX-GNOME-Autostart-enabled=true\n`);
     } else if (fs.existsSync(file)) {
       fs.renameSync(file, file + '.nonaktif'); // tidak dihapus, cukup dinonaktifkan
     }
@@ -197,8 +202,8 @@ function registerIpc() {
   ipcMain.handle('data:export', async () => {
     const r = await dialog.showSaveDialog(win, {
       title: T('Simpan cadangan pengaturan'),
-      defaultPath: path.join(app.getPath('documents'), `suara-masjid-pengaturan-${ymd(new Date())}.json`),
-      filters: [{ name: 'Pengaturan Suara Masjid', extensions: ['json'] }],
+      defaultPath: path.join(app.getPath('documents'), `mihrab-pengaturan-${ymd(new Date())}.json`),
+      filters: [{ name: 'Pengaturan Mihrab', extensions: ['json'] }],
     });
     if (r.canceled || !r.filePath) return '';
     fs.writeFileSync(r.filePath, JSON.stringify(store.get(), null, 2));
@@ -208,12 +213,12 @@ function registerIpc() {
     const r = await dialog.showOpenDialog(win, {
       title: T('Impor pengaturan'),
       properties: ['openFile'],
-      filters: [{ name: 'Pengaturan Suara Masjid', extensions: ['json'] }],
+      filters: [{ name: 'Pengaturan Mihrab', extensions: ['json'] }],
     });
     if (r.canceled || !r.filePaths[0]) return { ok: false };
     let obj;
     try { obj = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch (e) { return { ok: false, error: T('File bukan JSON yang valid:') + ' ' + e.message }; }
-    if (!obj || typeof obj !== 'object' || !(obj.location || obj.mosque || obj.adzan)) return { ok: false, error: T('File ini bukan pengaturan Suara Masjid.') };
+    if (!obj || typeof obj !== 'object' || !(obj.location || obj.mosque || obj.adzan)) return { ok: false, error: T('File ini bukan pengaturan Mihrab.') };
     const before = store.get().settings;
     store.replaceAll(obj);
     const after = store.get().settings;
@@ -335,7 +340,7 @@ function registerIpc() {
   ipcMain.on('player:state', (_e, state) => {
     playerBusy = !!(state && state.title);
     if (state) playerState = state;
-    if (tray) tray.setToolTip(state && state.title ? `Suara Masjid — ${state.title}` : 'Suara Masjid');
+    if (tray) tray.setToolTip(state && state.title ? `Mihrab — ${state.title}` : 'Mihrab');
   });
 }
 
@@ -392,9 +397,9 @@ app.whenReady().then(() => {
     }),
     onChange: (report, newProblem) => {
       send('health:changed', report);
-      if (tray) tray.setToolTip(report.level === 'err' ? 'Suara Masjid — ⚠ ' + T('perlu dicek') : 'Suara Masjid');
+      if (tray) tray.setToolTip(report.level === 'err' ? 'Mihrab — ⚠ ' + T('perlu dicek') : 'Mihrab');
       if (newProblem && !SELFTEST && Notification.isSupported()) {
-        const n = new Notification({ title: 'Suara Masjid: ' + T('perlu dicek'), body: report.items.filter((i) => i.level === 'err').map((i) => i.title).join('\n'), icon: ICON });
+        const n = new Notification({ title: 'Mihrab: ' + T('perlu dicek'), body: report.items.filter((i) => i.level === 'err').map((i) => i.title).join('\n'), icon: ICON });
         n.on('click', () => { win.show(); win.focus(); send('nav:tab', 'home'); });
         n.show();
       }

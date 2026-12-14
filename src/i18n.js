@@ -1,4 +1,4 @@
-// Terjemahan Suara Masjid: English (bawaan), Indonesia (kunci kamus), العربية.
+// Terjemahan Mihrab: English (bawaan), Indonesia (kunci kamus), العربية.
 // Dipakai bersama oleh proses utama (Node), aplikasi (renderer), layar publik (ES5, TV lama) dan panel HP.
 // Kunci = kalimat bahasa Indonesia; bila belum ada terjemahannya, teks Indonesia yang tampil.
 // Placeholder {nama} diganti dengan nilai dari argumen kedua.
@@ -462,13 +462,13 @@
     "Akhiri jeda sekarang": "End break now",
     "Tampilan aplikasi berhenti ({reason}) — dimuat ulang otomatis": "App window stopped ({reason}) — reloaded automatically",
     "Tampilan aplikasi macet 30 detik — dimuat ulang otomatis": "App window froze for 30 seconds — reloaded automatically",
-    "Buka Suara Masjid": "Open Suara Masjid",
+    "Buka Mihrab": "Open Mihrab",
     "Buka layar jadwal publik": "Open public prayer screen",
     "Port {port} sudah dipakai program lain. Ganti port di Pengaturan.": "Port {port} is already used by another program. Change the port in Settings.",
     "Simpan cadangan pengaturan": "Save settings backup",
     "Impor pengaturan": "Import settings",
     "File bukan JSON yang valid:": "The file is not valid JSON:",
-    "File ini bukan pengaturan Suara Masjid.": "This file is not a Suara Masjid settings file.",
+    "File ini bukan pengaturan Mihrab.": "This file is not a Mihrab settings file.",
     "Pilih file audio/video": "Choose audio/video files",
     "Pilih program cloudflared": "Choose the cloudflared program",
     "Pilih gambar poster": "Choose poster images",
@@ -1078,13 +1078,13 @@
     "Akhiri jeda sekarang": "إنهاء الاستراحة الآن",
     "Tampilan aplikasi berhenti ({reason}) — dimuat ulang otomatis": "توقفت واجهة التطبيق ({reason}) — أُعيد تحميلها تلقائيًا",
     "Tampilan aplikasi macet 30 detik — dimuat ulang otomatis": "تجمّدت واجهة التطبيق 30 ثانية — أُعيد تحميلها تلقائيًا",
-    "Buka Suara Masjid": "فتح Suara Masjid",
+    "Buka Mihrab": "فتح Mihrab",
     "Buka layar jadwal publik": "فتح شاشة المواقيت العامة",
     "Port {port} sudah dipakai program lain. Ganti port di Pengaturan.": "المنفذ {port} مستخدم من برنامج آخر. غيّر المنفذ في الإعدادات.",
     "Simpan cadangan pengaturan": "حفظ نسخة احتياطية من الإعدادات",
     "Impor pengaturan": "استيراد الإعدادات",
     "File bukan JSON yang valid:": "الملف ليس JSON صالحًا:",
-    "File ini bukan pengaturan Suara Masjid.": "هذا الملف ليس ملف إعدادات Suara Masjid.",
+    "File ini bukan pengaturan Mihrab.": "هذا الملف ليس ملف إعدادات Mihrab.",
     "Pilih file audio/video": "اختيار ملفات صوت/فيديو",
     "Pilih program cloudflared": "اختيار برنامج cloudflared",
     "Pilih gambar poster": "اختيار صور الملصقات",

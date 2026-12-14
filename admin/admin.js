@@ -1,4 +1,4 @@
-// Panel admin Suara Masjid untuk HP. Semua perubahan dikirim ke aplikasi di PC.
+// Panel admin Mihrab untuk HP. Semua perubahan dikirim ke aplikasi di PC.
 (function () {
   'use strict';
   const $ = (s, el = document) => el.querySelector(s);

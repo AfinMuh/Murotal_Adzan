@@ -1,21 +1,21 @@
 {
   "name": "suara-masjid",
-  "productName": "Suara Masjid",
+  "productName": "Mihrab",
   "version": "1.2.1",
-  "description": "Pemutar murotal, jadwal audio, dan adzan otomatis dengan layar jadwal sholat publik",
+  "description": "Mosque audio & display: automatic adhan, Quran recitation, audio schedules and a public prayer-times screen",
   "main": "src/main.js",
-  "author": "Suara Masjid",
+  "author": "Mihrab",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "icon": "node tools/make-icon.js",
+    "icon": "electron tools/make-icon.js",
     "dist:win": "electron-builder --win",
     "dist:linux": "electron-builder --linux",
     "dist": "electron-builder --win --linux"
   },
   "build": {
     "appId": "id.suaramasjid.app",
-    "productName": "Suara Masjid",
+    "productName": "Mihrab",
     "directories": {
       "output": "dist"
     },
@@ -35,7 +35,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Suara-Masjid-Setup-${version}.exe"
+      "artifactName": "Mihrab-Setup-${version}.exe"
     },
     "linux": {
       "target": [
@@ -44,9 +44,9 @@
       ],
       "icon": "assets/icon.png",
       "category": "AudioVideo",
-      "maintainer": "Suara Masjid <noreply@suaramasjid.local>",
+      "maintainer": "Mihrab <noreply@mihrab.local>",
       "syncDesktopName": true,
-      "artifactName": "Suara-Masjid-${version}-${arch}.${ext}"
+      "artifactName": "Mihrab-${version}-${arch}.${ext}"
     },
     "publish": [
       {

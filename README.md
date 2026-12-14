@@ -1,4 +1,8 @@
-# Suara Masjid
+# Mihrab
+
+<img src="assets/logo.svg" width="96" alt="Mihrab" />
+
+*(sebelumnya bernama Suara Masjid — data dan pengaturan lama tetap dipakai setelah update)*
 
 Aplikasi PC (Windows & Linux) untuk memutar audio masjid secara otomatis, dengan 3 level prioritas:
 
@@ -57,8 +61,8 @@ Jadwal khotbah bisa diisi untuk bulan-bulan ke depan. URL internet bisa dibuat l
 
 ## Instal
 Unduh dari halaman **[Releases](https://github.com/AfinMuh/Murotal_Adzan/releases/latest)**:
-- **Windows**: `Suara-Masjid-Setup-x.y.z.exe` (installer, **bisa update otomatis**).
-- **Linux**: `Suara-Masjid-x.y.z-x86_64.AppImage` (`chmod +x` lalu jalankan) atau `Suara-Masjid-x.y.z-amd64.deb` (`sudo apt install ./…deb`), keduanya bisa update otomatis.
+- **Windows**: `Mihrab-Setup-x.y.z.exe` (installer, **bisa update otomatis**).
+- **Linux**: `Mihrab-x.y.z-x86_64.AppImage` (`chmod +x` lalu jalankan) atau `Mihrab-x.y.z-amd64.deb` (`sudo apt install ./…deb`), keduanya bisa update otomatis.
 
 Installer belum ditandatangani, jadi Windows SmartScreen mungkin memberi peringatan ("More info → Run anyway"). Izinkan juga akses jaringan di firewall agar TV/HP bisa membuka layar publik.
 

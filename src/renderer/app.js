@@ -1,4 +1,4 @@
-// UI pengaturan Suara Masjid.
+// UI pengaturan Mihrab.
 // `api` disediakan oleh preload.js (window.api). `I18N` dari ../i18n.js.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
