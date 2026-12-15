@@ -59,6 +59,7 @@ function defaults() {
       kasSeconds: 15,
       posterSeconds: 12,
       pauseBeforeMin: 10, // menjelang adzan: slide berhenti, tampil hitung mundur
+      posterFull: false, // poster memenuhi layar (jam & waktu sholat disembunyikan selama poster tampil)
       posters: [], // [{id, file (disalin ke folder data/posters), title, from, to, enabled, added}]
     },
     kas: {
@@ -82,6 +83,11 @@ function defaults() {
       audioDeviceLabel: '',
       adminEnabled: false, // panel admin lewat HP (jaringan lokal saja)
       adminPort: 8788,
+      publicBgEnabled: false, // gambar latar layar publik (opsional)
+      publicBgFile: '', // disalin ke folder data/background
+      publicBgMode: 'samar', // samar = samar di atas latar tema | penuh = mengganti latar tema
+      publicBgOpacity: 25, // kepekatan gambar 5–100 %
+      publicBgAdded: 0,
       customHosts: '', // alamat PC tambahan yang ditampilkan (mis. IP publik jaringan hotel), dipisah koma
       adminAllowNets: '', // IP/rentang (CIDR) lain yang boleh membuka panel HP, dipisah koma
       adminPin: null, // {salt, hash} — tidak pernah disimpan dalam bentuk asli

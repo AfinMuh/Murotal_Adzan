@@ -28,6 +28,7 @@ let METHODS = {};
 let times2 = []; // waktu sholat hari ini & besok
 let currentTab = 'home';
 let POSTER_DIR = '';
+let BG_DIR = '';
 let khotbahMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 const logs = [];
 
@@ -902,6 +903,80 @@ function renderKhotbah() {
 
 // ---------------- LAYAR PUBLIK ----------------
 const LAYOUTS = [['klasik', 'Klasik (jadwal di bawah)'], ['samping', 'Daftar di samping'], ['potret', 'TV berdiri (potret)'], ['besar', 'Jam besar'], ['kisi', 'Kartu besar (kisi)'], ['minimal', 'Minimalis'], ['cincin', 'Cincin hitung mundur']];
+// Ukuran area poster (px) di TV 1920×1080 (potret: 1080×1920), diukur dari layar publik.
+const POSTER_AREA = {
+  klasik: [1805, 553], samping: [1094, 729], potret: [1015, 576], besar: [1805, 326], kisi: [1805, 324], minimal: [1805, 608], cincin: [1805, 588],
+};
+const POSTER_AREA_FULL = [1874, 986];
+const POSTER_AREA_FULL_POTRET = [1054, 1793];
+function posterArea(layout, full) {
+  if (full) return layout === 'potret' ? POSTER_AREA_FULL_POTRET : POSTER_AREA_FULL;
+  return POSTER_AREA[layout] || POSTER_AREA.klasik;
+}
+const ratioText = (w, h) => w >= h ? `${(w / h).toFixed(1).replace(/\.0$/, '')} : 1` : `1 : ${(h / w).toFixed(1).replace(/\.0$/, '')}`;
+function bgCard() {
+  const S = D.settings;
+  const thumb = S.publicBgFile ? toFileUrl(BG_DIR + '/' + S.publicBgFile) + '?v=' + (S.publicBgAdded || 0) : '';
+  return `
+    <h3>${t('Gambar latar layar')}</h3>
+    <p class="hint">${t('Opsional. Gambar Anda tampil di belakang layar publik; jam, waktu sholat, poster, dan teks berjalan tetap tampil seperti biasa.')}</p>
+    <div class="bg-pick">
+      ${thumb ? `<img class="bg-thumb" src="${esc(thumb)}" alt="" />` : `<div class="bg-thumb empty">${t('Belum ada gambar')}</div>`}
+      <div>
+        <div class="row" style="margin-top:0"><button class="btn primary" id="bgPick">${t(thumb ? 'Ganti gambar…' : 'Pilih gambar…')}</button>
+          ${thumb ? `<button class="btn small danger" id="bgDel">${t('Hapus')}</button>` : ''}</div>
+        <p class="hint" id="bgSize">${t('Ukuran ideal 1920×1080 px (TV mendatar) atau 1080×1920 px (TV berdiri).')}</p>
+      </div>
+    </div>
+    ${thumb ? `
+    <div class="row"><input type="checkbox" id="bg0" data-k="settings.publicBgEnabled" /><label for="bg0">${t('Tampilkan gambar latar')}</label></div>
+    <div class="field"><span>${t('Cara tampil')}</span><select data-k="settings.publicBgMode">
+      <option value="samar">${t('Samar di belakang tema')}</option>
+      <option value="penuh">${t('Ganti penuh latar tema')}</option></select></div>
+    <div class="field"><span>${t('Kepekatan gambar')} <b id="bgOpVal">${+S.publicBgOpacity || 25}%</b></span>
+      <input type="range" min="5" max="100" step="5" data-k="settings.publicBgOpacity" /></div>
+    <p class="hint">${t('Makin kecil makin samar (transparan). Untuk "Samar" biasanya 15–35%. Untuk "Ganti penuh" 100% = gambar asli; lebih kecil = gambar digelapkan.')}</p>
+    <div class="row"><button class="btn small" data-open="http://localhost:${STATUS.port}/">${t('Pratinjau di layar')}</button></div>` : ''}`;
+}
+function bindBgCard() {
+  const r = $('#bgCard');
+  const op = $('[data-k="settings.publicBgOpacity"]', r);
+  if (op) op.oninput = () => { $('#bgOpVal').textContent = op.value + '%'; };
+  const img = $('.bg-thumb', r);
+  if (img && img.tagName === 'IMG') img.onload = () => {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const low = Math.max(w, h) < 1600;
+    $('#bgSize').innerHTML = `${t('Ukuran gambar ini:')} <b dir="ltr">${w}×${h} px</b>${low ? ` — <span class="warn">${t('agak kecil, bisa tampak buram di TV besar')}</span>` : ''}. ${t('Ukuran ideal 1920×1080 px (TV mendatar) atau 1080×1920 px (TV berdiri).')}`;
+  };
+  $('#bgPick').onclick = async () => {
+    const st = await api.pickBackground();
+    if (!st) return;
+    D.settings = st;
+    toast(t('Gambar latar dipasang. Layar TV menyesuaikan dalam 1 menit.'));
+    renderPublik();
+  };
+  if ($('#bgDel')) $('#bgDel').onclick = async () => {
+    if (!confirm(t('Hapus gambar latar? (File asli Anda tidak terhapus.)'))) return;
+    D.settings = await api.removeBackground();
+    renderPublik();
+  };
+}
+function posterSizeInfo() {
+  const lay = D.settings.publicLayout || 'klasik';
+  const full = !!D.slides.posterFull;
+  const [w, h] = posterArea(lay, full);
+  const name = (LAYOUTS.find((x) => x[0] === lay) || LAYOUTS[0])[1];
+  const rows = LAYOUTS.map(([k, v]) => { const [a, b] = posterArea(k, full); return `<tr${k === lay ? ' class="cur"' : ''}><td>${t(v)}</td><td dir="ltr">${a}×${b} px</td><td dir="ltr">${ratioText(a, b)}</td></tr>`; }).join('');
+  return `
+    <div class="poster-size">
+      <p>${t('Area poster di TV 1920×1080 untuk tata letak "{layout}": {size} (rasio {ratio}).', { layout: t(name), size: `<b dir="ltr">${w}×${h} px</b>`, ratio: `<b dir="ltr">${ratioText(w, h)}</b>` })}
+        ${t('Buat poster dengan ukuran ini agar memenuhi area tanpa sisi kosong. Poster dengan rasio lain tetap tampil utuh, sisanya diisi versi buram dari poster itu sendiri.')}</p>
+      <details><summary>${t('Ukuran area poster semua tata letak')}</summary>
+        <table class="size-table"><tr><th>${t('Tata letak')}</th><th>${t('Ukuran')}</th><th>${t('Rasio')}</th></tr>${rows}</table>
+        <p class="hint">${t('TV berdiri (potret) diukur pada layar 1080×1920. Di TV dengan resolusi lain ukurannya berubah sebanding.')}</p>
+      </details>
+    </div>`;
+}
 async function renderPublik() {
   STATUS = await api.status();
   const el = $('#tab-publik');
@@ -909,7 +984,7 @@ async function renderPublik() {
   el.innerHTML = `
     <h2>${t('Layar Publik')}</h2>
     <p class="hint">${t('Halaman jadwal sholat yang bisa dibuka di TV, HP, atau komputer lain. Hanya-baca — pengaturan tidak bisa diubah dari halaman itu.')}</p>
-    <div class="grid">
+    <div class="grid masonry">
       <div class="card">
         <h3>${t('Identitas masjid')}</h3>
         <div class="field"><span>${t('Nama masjid')}</span><input type="text" data-k="mosque.name" /></div>
@@ -937,6 +1012,7 @@ async function renderPublik() {
         ${T.error ? `<p class="err">${esc(t(T.error))}</p>` : ''}
         <p class="hint"><a href="#" data-open="https://github.com/cloudflare/cloudflared/releases/latest" style="color:var(--gold)">${t('Unduh cloudflared')}</a></p>
       </div>
+      <div class="card" id="bgCard">${bgCard()}</div>
     </div>
     <div class="grid" style="margin-top:16px">
       <div class="card">
@@ -947,10 +1023,13 @@ async function renderPublik() {
         <div class="row"><label>${t('Laporan kas')}</label><input type="number" min="5" data-k="slides.kasSeconds" style="width:80px" /> ${t('detik')}</div>
         <div class="row"><label>${t('Tiap poster')}</label><input type="number" min="3" data-k="slides.posterSeconds" style="width:80px" /> ${t('detik')}</div>
         <div class="row"><label>${t('Berhenti menjelang adzan')}</label><input type="number" min="0" data-k="slides.pauseBeforeMin" style="width:80px" /> ${t('menit sebelumnya')}</div>
+        <div class="row"><input type="checkbox" id="slFull" data-k="slides.posterFull" /><label for="slFull">${t('Poster memenuhi layar')}</label></div>
+        <p class="hint">${t('Selama poster tampil, jam dan waktu sholat disembunyikan agar poster tampil besar (area ±16:9). Teks berjalan tetap tampil.')}</p>
       </div>
       <div class="card" style="grid-column: span 2">
         <h3>${t('Poster')}</h3>
-        <p class="hint">${t('Gambar .jpg / .png / .webp, idealnya mendatar 16:9. Gambar disalin ke folder data aplikasi (file asli tidak diubah). Isi tanggal agar poster tampil hanya pada rentang itu.')}</p>
+        <p class="hint">${t('Gambar .jpg / .png / .webp. Gambar disalin ke folder data aplikasi (file asli tidak diubah). Isi tanggal agar poster tampil hanya pada rentang itu.')}</p>
+        ${posterSizeInfo()}
         <div class="row"><button class="btn primary" id="addPoster">＋ ${t('Tambah poster…')}</button></div>
         <div class="list" id="posterList">${(D.slides.posters || []).map((p, i) => {
           const today = ymd(new Date());
@@ -959,7 +1038,8 @@ async function renderPublik() {
             <img src="${esc(toFileUrl(POSTER_DIR + '/' + p.file))}" alt="" />
             <div class="t"><input type="text" data-pf="title" value="${esc(p.title)}" placeholder="${t('Judul (tidak ditampilkan)')}" />
               <small>${t('Tampil')} <input type="date" data-pf="from" value="${esc(p.from)}" /> ${t('s/d')} <input type="date" data-pf="to" value="${esc(p.to)}" />
-              <span class="badge ${live ? 'on' : ''}">${t(live ? 'tampil hari ini' : 'tidak tampil hari ini')}</span></small></div>
+              <span class="badge ${live ? 'on' : ''}">${t(live ? 'tampil hari ini' : 'tidak tampil hari ini')}</span></small>
+              <small class="psize" data-psize></small></div>
             <input type="checkbox" data-pf="enabled" ${p.enabled !== false ? 'checked' : ''} title="${t('Aktif')}" />
             <button class="btn small" data-pa="up" title="${t('Naik')}">▲</button>
             <button class="btn small" data-pa="down" title="${t('Turun')}">▼</button>
@@ -969,7 +1049,23 @@ async function renderPublik() {
         <div class="row" style="margin-top:10px"><button class="btn small" data-open="http://localhost:${STATUS.port}/?mode=poster">${t('Pratinjau poster di layar')}</button><button class="btn small" data-open="http://localhost:${STATUS.port}/?mode=kas">${t('Pratinjau laporan kas')}</button></div>
       </div>
     </div>`;
-  bindInputs(el, (k) => { if (k === 'settings.tunnelEnabled') setTimeout(renderPublik, 300); if (k === 'settings.publicLanguage') toast(t('Bahasa layar publik diubah. Layar TV menyesuaikan dalam 1 menit.')); });
+  bindInputs(el, (k) => {
+    if (['settings.tunnelEnabled', 'settings.publicLayout', 'slides.posterFull', 'settings.publicBgEnabled'].includes(k)) setTimeout(renderPublik, 300);
+    if (k === 'settings.publicLanguage') toast(t('Bahasa layar publik diubah. Layar TV menyesuaikan dalam 1 menit.'));
+  });
+  bindBgCard();
+  const [aw, ah] = posterArea(D.settings.publicLayout || 'klasik', !!D.slides.posterFull);
+  $$('#posterList .item.poster').forEach((row) => {
+    const img = $('img', row), out = $('[data-psize]', row);
+    const show = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) return;
+      const fill = Math.round(Math.min((w / h) / (aw / ah), (aw / ah) / (w / h)) * 100);
+      out.innerHTML = `${t('Ukuran asli')} <b dir="ltr">${w}×${h} px</b> (${ratioText(w, h)}) · ${t('mengisi ±{n}% area poster', { n: fill })}`;
+      out.className = 'psize ' + (fill >= 85 ? 'ok' : fill >= 55 ? 'mid' : 'low');
+    };
+    if (img.complete) show(); else img.onload = show;
+  });
   $('#addPoster').onclick = async () => {
     const added = await api.addPosters();
     if (!added.length) return;
@@ -1212,7 +1308,7 @@ async function renderSetelan() {
   const el = $('#tab-setelan');
   el.innerHTML = `
     <h2>${t('Pengaturan')}</h2>
-    <div class="grid">
+    <div class="grid masonry">
       <div class="card">
         <h3>${t('Umum')}</h3>
         <div class="row"><label>${t('Bahasa aplikasi')}</label><select data-k="settings.language">${langOptions()}</select></div>
@@ -1418,6 +1514,7 @@ function bindLicenseCard() {
   METHODS = await api.methods();
   STATUS = await api.status();
   POSTER_DIR = await api.posterDir();
+  BG_DIR = await api.bgDir();
   $('#ver').textContent = 'v' + STATUS.version;
   LIC = await api.licenseStatus();
   renderLock();

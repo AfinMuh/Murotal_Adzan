@@ -32,6 +32,9 @@ A desktop app (Windows & Linux) that plays mosque audio automatically, with 3 pr
 
 **Poster & mosque cash slides**: the public screen rotates between timetable → cash report (weekly Friday–Thursday or monthly) → posters (images with a display date range). Slides stop a few minutes before the adhan. Cash is recorded in the Mosque Cash menu and can be exported to CSV.
 
+- **Poster size**: the Public Screen menu shows the real poster area for the chosen layout on a 1920×1080 TV (e.g. *Classic* 1805×553 px, about 3.3:1) and how much of it each uploaded poster fills. Turn on *Posters fill the screen* to hide the clock and prayer times while a poster shows; the poster area is then about 1874×986 px (close to 16:9), or 1054×1793 px on a portrait TV.
+- **Background image** (optional): Public Screen → *Screen background image*. Choose *Faint behind the theme* with an opacity of 5–100 % (15–35 % usually works), or *Fully replace the theme's background*. The clock, prayer times, posters and scrolling text stay on top. Ideal size 1920×1080 px (or 1080×1920 for a portrait TV).
+
 **Languages (English / Indonesian / العربية)**: Settings → General. New installs default to **English**; existing data keeps its language.
 - *App language* covers the PC app, tray menu, notifications and health messages. The phone panel follows it, but each phone can pick its own language from the menu at the top.
 - *Public screen language* is set separately (also in the Public Screen menu), e.g. the app in English while the TV shows Arabic.

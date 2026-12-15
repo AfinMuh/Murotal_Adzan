@@ -388,6 +388,36 @@ function registerIpc() {
       return { id, file, title: path.basename(src).replace(/\.[^.]+$/, ''), from: '', to: '', enabled: true, added: Date.now() };
     });
   });
+  // Gambar latar layar publik: satu file, disalin ke folder data/background.
+  const bgDir = () => path.join(path.dirname(store.file), 'background');
+  const dropBg = (file) => {
+    if (!file) return;
+    const full = path.normalize(path.join(bgDir(), String(file)));
+    if (full.startsWith(bgDir() + path.sep) && fs.existsSync(full)) fs.unlinkSync(full); // hanya salinan milik aplikasi
+  };
+  ipcMain.handle('bg:dir', () => bgDir());
+  ipcMain.handle('bg:pick', async () => {
+    const r = await dialog.showOpenDialog(win, {
+      title: T('Pilih gambar latar'),
+      properties: ['openFile'],
+      filters: [{ name: 'Gambar', extensions: ['jpg', 'jpeg', 'png', 'webp'] }],
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const src = r.filePaths[0];
+    fs.mkdirSync(bgDir(), { recursive: true });
+    const file = 'bg-' + Date.now().toString(36) + path.extname(src).toLowerCase();
+    fs.copyFileSync(src, path.join(bgDir(), file)); // disalin: file asli tidak diubah
+    const before = store.get().settings;
+    store.set('settings', { ...before, publicBgFile: file, publicBgEnabled: true, publicBgAdded: Date.now() });
+    dropBg(before.publicBgFile);
+    return store.get().settings;
+  });
+  ipcMain.handle('bg:remove', () => {
+    const before = store.get().settings;
+    store.set('settings', { ...before, publicBgFile: '', publicBgEnabled: false, publicBgAdded: Date.now() });
+    dropBg(before.publicBgFile);
+    return store.get().settings;
+  });
   ipcMain.handle('posters:remove', (_e, file) => {
     const full = path.normalize(path.join(posterDir(), String(file)));
     if (full.startsWith(posterDir()) && fs.existsSync(full)) fs.unlinkSync(full); // hanya salinan milik aplikasi

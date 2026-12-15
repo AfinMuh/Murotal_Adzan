@@ -384,6 +384,58 @@ module.exports = async function selftest(win, store, ctx = {}) {
   const roles2 = await shotL('khotbah-hanya-khatib', '?mode=khotbah', 1280, 720, `document.getElementById('phSub').textContent`);
   check('Layar khotbah: yang kosong tidak ditampilkan', /Ust\. Contoh/.test(roles2) && !/Imam|Muadzin/.test(roles2), roles2);
   store.set('khotbah', kh);
+  // 11a. Gambar latar layar publik (samar / ganti penuh) & poster layar penuh
+  {
+    const bgDir = path.join(path.dirname(store.file), 'background');
+    fs.mkdirSync(bgDir, { recursive: true });
+    const posterSrc = path.join(path.dirname(store.file), 'posters', 'uji.png');
+    fs.copyFileSync(fs.existsSync(posterSrc) ? posterSrc : path.join(__dirname, '..', 'assets', 'icon.png'), path.join(bgDir, 'bg-uji.png'));
+    const base = store.get().settings;
+    const setBg = (o) => store.set('settings', { ...store.get().settings, publicBgFile: 'bg-uji.png', publicBgAdded: 1, ...o });
+    const probe = `[document.body.className, getComputedStyle(document.getElementById('bgLayer')).display, getComputedStyle(document.getElementById('bgLayer')).opacity, getComputedStyle(document.body).backgroundImage.slice(0, 20)].join('|')`;
+    setBg({ publicBgEnabled: true, publicBgMode: 'samar', publicBgOpacity: 30 });
+    const samar = await shotL('latar-samar', '', 1280, 720, probe);
+    const img = await fetch(`http://127.0.0.1:${port}/background?v=1`).then((r) => r.status + '|' + r.headers.get('content-type'));
+    check('Latar samar: gambar tampil 30% di atas tema', /\bbg-samar\b/.test(samar) && /\|block\|0\.3\|/.test(samar) && !/\|none$/.test(samar) && img === '200|image/png', { samar, img });
+    setBg({ publicBgEnabled: true, publicBgMode: 'penuh', publicBgOpacity: 100 });
+    const penuh = await shotL('latar-penuh', '', 1280, 720, probe);
+    await shotL('latar-penuh-kaca', '?layout=kisi', 1280, 720);
+    check('Latar ganti penuh: latar tema diganti, widget tetap ada', /\bbg-penuh\b/.test(penuh) && /\|block\|1\|none$/.test(penuh), penuh);
+    setBg({ publicBgEnabled: false });
+    const off = await shotL('latar-mati', '', 1280, 720, probe);
+    const gone = await fetch(`http://127.0.0.1:${port}/background?v=1`).then((r) => r.status);
+    check('Latar dimatikan: tidak tampil & file tidak dibagikan', /\|none\|/.test(off) && gone === 404, { off, gone });
+
+    // Poster layar penuh: jam & waktu sholat disembunyikan selama poster tampil (pakai poster uji sendiri)
+    const pdir = path.join(path.dirname(store.file), 'posters');
+    fs.mkdirSync(pdir, { recursive: true });
+    fs.copyFileSync(path.join(bgDir, 'bg-uji.png'), path.join(pdir, 'uji-pf.png'));
+    const oldSlides = JSON.parse(JSON.stringify(store.get().slides));
+    store.set('slides', { ...oldSlides, posters: [{ id: 'ujipf', file: 'uji-pf.png', title: 'Poster uji', from: '', to: '', enabled: true, added: 1 }] });
+    const pf = `[document.documentElement.className, getComputedStyle(document.getElementById('times')).display, Math.round(document.getElementById('slidePoster').getBoundingClientRect().height / innerHeight * 100)].join('|')`;
+    const biasa = await shotL('poster-biasa', '?mode=poster', 1280, 720, pf);
+    store.set('slides', { ...store.get().slides, posterFull: true });
+    const full = await shotL('poster-penuh', '?mode=poster', 1280, 720, pf);
+    const fullP = await shotL('poster-penuh-potret', '?mode=poster&layout=potret', 720, 1280, pf);
+    store.set('slides', { ...store.get().slides, posterFull: false });
+    check('Poster memenuhi layar (opsi)', /poster-on/.test(biasa) && !/poster-full/.test(biasa) && /poster-full/.test(full) && /\|none\|/.test(full) && +full.split('|')[2] >= 85 && +fullP.split('|')[2] >= 85, { biasa, full, fullP });
+
+    // Di aplikasi: kartu latar, info ukuran area poster & ukuran asli tiap poster
+    setBg({ publicBgEnabled: true, publicBgMode: 'samar', publicBgOpacity: 25 });
+    await js('(async () => { D = await api.getData(); })()');
+    await js(`document.querySelector('[data-tab="publik"]').click()`);
+    await sleep(1500);
+    const pubUi = await js(`[document.getElementById('bgCard').innerText, document.querySelector('.poster-size').innerText, [...document.querySelectorAll('[data-psize]')].map((x) => x.innerText).join(';')].join('§')`);
+    await js(`document.getElementById('bgCard').scrollIntoView({ block: 'start' })`);
+    await sleep(400);
+    fs.writeFileSync(path.join(out, 'publik-latar-poster.png'), (await win.webContents.capturePage()).toPNG());
+    const [bgTxt, sizeTxt, psTxt] = pubUi.split('§');
+    check('Aplikasi: kartu latar & info ukuran poster', /25%/.test(bgTxt) && /\d+×\d+ px/.test(bgTxt) && /1805×553 px/.test(sizeTxt) && /\d+×\d+ px[\s\S]*(mengisi|fills)/.test(psTxt), { bgTxt: bgTxt.slice(0, 160), sizeTxt: sizeTxt.slice(0, 120), psTxt });
+    store.set('slides', oldSlides);
+    store.set('settings', { ...store.get().settings, publicBgEnabled: base.publicBgEnabled, publicBgFile: base.publicBgFile, publicBgMode: base.publicBgMode, publicBgOpacity: base.publicBgOpacity });
+    await js('(async () => { D = await api.getData(); })()');
+  }
+
   // Alamat jaringan berlabel
   const stL = await js('api.status()');
   check('Alamat layar publik diberi jenis jaringan', Array.isArray(stL.lanInfo) && stL.lanInfo.every((x) => ['lan', 'vpn', 'virtual'].includes(x.kind)), stL.lanInfo);
@@ -456,6 +508,28 @@ module.exports = async function selftest(win, store, ctx = {}) {
     await shotTab(`fhd-${th}-home`, 'home');
     await shotTab(`fhd-${th}-setelan`, 'setelan');
   }
+  store.set('settings', { ...store.get().settings, appTheme: 'gelap' });
+  await js(`applyTheme('gelap')`);
+  win.setContentSize(1366, 768);
+  await sleep(600);
+  const overflow = `(() => { const bad = []; document.querySelectorAll('.tab:not([hidden]) .card').forEach((c) => { if (c.scrollWidth > c.clientWidth + 1) bad.push((c.querySelector('h3') || c).innerText.slice(0, 40) + ' ' + c.scrollWidth + '>' + c.clientWidth); }); const m = document.querySelector('main'); if (m.scrollWidth > m.clientWidth + 1) bad.push('main ' + m.scrollWidth + '>' + m.clientWidth); return bad; })()`;
+  const hdBad = {};
+  for (const tab of ['setelan', 'publik', 'home']) {
+    await js(`document.querySelector('[data-tab="${tab}"]').click()`);
+    await sleep(900);
+    hdBad[tab] = await js(overflow);
+    const total = await js(`document.querySelector('main').scrollHeight`);
+    for (let y = 0, i = 0; y < total && i < 6; y += 640, i++) {
+      await js(`document.querySelector('main').scrollTop = ${y}`);
+      await sleep(250);
+      fs.writeFileSync(path.join(out, `hd1366-${tab}-${i}.png`), (await win.webContents.capturePage()).toPNG());
+    }
+    await js(`document.querySelector('main').scrollTop = 0`);
+  }
+  check('Layar 1366×768: isi kartu tidak keluar batas', Object.values(hdBad).every((x) => !x.length), hdBad);
+  win.setContentSize(1920, 1080);
+  await sleep(400);
+  await js(`applyTheme('bento')`);
   check('Tema Neon & Bento bisa dipasang', await js(`document.body.classList.contains('theme-bento') && !document.body.classList.contains('theme-neon')`));
   store.set('settings', { ...store.get().settings, appTheme: 'gelap' });
   await js(`applyTheme('gelap')`);

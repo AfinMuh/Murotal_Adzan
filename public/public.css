@@ -430,3 +430,21 @@ body.t-bento { background: #eef1f6; }
 .t-bento.l-kisi .hero .next { padding: 1.2vh 2.4vw; border-radius: 999px; }
 body.t-bento.l-cincin .hero .next { padding: 0; border-radius: 50%; background: radial-gradient(closest-side, #fff 89%, transparent 90%), conic-gradient(#2f5bea calc(var(--p, 0) * 1%), #dfe5ef 0); color: var(--text); }
 body.t-bento.l-cincin .hero .next .label { color: var(--muted); } body.t-bento.l-cincin .hero .next .label b { color: #2f5bea; } body.t-bento.l-cincin .hero .next .at { color: var(--muted); }
+
+/* Gambar latar pilihan pengurus (opsional) */
+.bg-layer { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center; pointer-events: none; }
+.bg-layer[hidden] { display: none; }
+/* Ganti penuh: latar tema diganti gambar; kartu dibuat lebih pekat agar tulisan tetap terbaca. */
+body.bg-penuh { background: #000; }
+body.bg-penuh::before { display: none; }
+body.bg-penuh { --card: rgba(6,10,9,.58); }
+body.bg-penuh.t-terang, body.bg-penuh.t-kaca, body.bg-penuh.t-bento { --card: rgba(255,255,255,.78); }
+body.bg-penuh .tile, body.bg-penuh .friday-mini, body.bg-penuh .jumat-main, body.bg-penuh .jumat-list, body.bg-penuh .kas-card { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.bg-penuh .top, body.bg-penuh .hero { text-shadow: 0 2px 12px rgba(0,0,0,.55); }
+body.bg-penuh.t-terang .top, body.bg-penuh.t-terang .hero, body.bg-penuh.t-kaca .top, body.bg-penuh.t-kaca .hero, body.bg-penuh.t-bento .top, body.bg-penuh.t-bento .hero { text-shadow: 0 1px 10px rgba(255,255,255,.8); }
+body.bg-penuh .ticker { background: rgba(0,0,0,.55); }
+
+/* Poster layar penuh: selama poster tampil, jam & waktu sholat disembunyikan. */
+.poster-full body .top, .poster-full body .times { display: none; }
+.poster-full body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.poster-full body .slide-poster { flex: 1; margin: 1.2vh 1.2vw; min-height: 0; grid-column: 1 / -1; grid-row: 1 / -1; }

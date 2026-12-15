@@ -434,3 +434,30 @@ b.warn { color: #e0b84a; }
 .theme-kaca .lock-box { background: rgba(255,255,255,.75); }
 .lock-box h2 { text-align: center; justify-content: center; }
 .lock[hidden] { display: none; }
+
+/* Gambar latar layar publik & info ukuran poster */
+.bg-pick { display: flex; gap: 14px; align-items: flex-start; margin: 6px 0 10px; }
+.bg-thumb { width: 192px; height: 108px; object-fit: cover; border-radius: 8px; background: #000; flex-shrink: 0; border: 1px solid var(--line); }
+.bg-thumb.empty { display: grid; place-items: center; color: var(--muted); font-size: 12px; background: rgba(127,127,127,.12); }
+.warn { color: var(--gold); }
+.poster-size { font-size: 13px; line-height: 1.5; margin: 4px 0 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.poster-size p { margin: 0 0 6px; }
+.poster-size summary { cursor: pointer; color: var(--muted); }
+.size-table { border-collapse: collapse; margin-top: 6px; font-size: 12.5px; }
+.size-table th, .size-table td { text-align: start; padding: 3px 14px 3px 0; }
+.size-table th { color: var(--muted); font-weight: 600; }
+.size-table tr.cur td { font-weight: 700; }
+.psize { display: block; margin-top: 3px; color: var(--muted); }
+.psize.ok b { color: var(--green); }
+.psize.mid b { color: var(--gold); }
+.psize.low b { color: var(--danger, #e5484d); }
+
+/* Kartu bertumpuk per kolom (Pengaturan, Layar Publik): tiap kartu setinggi isinya,
+   tidak meregang mengikuti kartu tertinggi di barisnya (rapi di layar 1366×768). */
+.grid.masonry { display: block; columns: 3 330px; column-gap: 18px; }
+.grid.masonry > .card { break-inside: avoid; margin-bottom: 18px; }
+@media (min-width: 1500px) { .grid.masonry { columns: 3 400px; } }
+.grid.masonry .card .row > label:first-child { flex: 0 0 128px; }
+.grid.masonry .card .row > select { flex: 1 1 150px; min-width: 0; max-width: 100%; }
+.bg-pick { flex-wrap: wrap; }
+.bg-thumb { max-width: 100%; }

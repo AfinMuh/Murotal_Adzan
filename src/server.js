@@ -62,10 +62,16 @@ function publicPayload(store) {
       key: w.key, name: w.name, jumat: w.jumat, adzan: w.adzan, iqamah: w.iqamah, end: w.end,
     })),
     slides: slidesPayload(data, ymd(now)),
+    bg: bgPayload(data.settings || {}),
     kas: data.kas && data.kas.showOnScreen ? { ...kasSummary(data.kas, now), currency: data.kas.currency || 'IDR' } : null,
     nextFriday: { date: nextFriday, ...(data.khotbah[nextFriday] || {}) },
     monthFridays,
   };
+}
+
+function bgPayload(s) {
+  if (!s.publicBgEnabled || !s.publicBgFile) return null;
+  return { url: `/background?v=${+s.publicBgAdded || 0}`, mode: s.publicBgMode === 'penuh' ? 'penuh' : 'samar', opacity: Math.min(100, Math.max(5, +s.publicBgOpacity || 25)) };
 }
 
 function activePosters(data, today) {
@@ -81,6 +87,7 @@ function slidesPayload(data, today) {
     kasSeconds: Math.max(5, +sl.kasSeconds || 15),
     posterSeconds: Math.max(3, +sl.posterSeconds || 12),
     pauseBeforeMin: Math.max(0, +sl.pauseBeforeMin || 0),
+    posterFull: !!sl.posterFull,
     posters: activePosters(data, today).map((p) => ({ id: p.id, title: p.title || '', url: `/poster/${encodeURIComponent(p.id)}?v=${p.added || 0}` })),
   };
 }
@@ -115,6 +122,14 @@ function createPublicServer(store) {
       const body = JSON.stringify(publicPayload(store));
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
       return res.end(body);
+    }
+    if (url.pathname === '/background') {
+      const s = store.get().settings;
+      const dir = path.join(path.dirname(store.file), 'background');
+      const full = s.publicBgEnabled && s.publicBgFile && path.normalize(path.join(dir, s.publicBgFile));
+      if (!full || !full.startsWith(dir + path.sep) || !fs.existsSync(full)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(full).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'max-age=86400' });
+      return fs.createReadStream(full).pipe(res);
     }
     const pm = url.pathname.match(/^\/poster\/([\w-]+)$/);
     if (pm) {

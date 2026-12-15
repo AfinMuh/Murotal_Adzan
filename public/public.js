@@ -94,7 +94,8 @@
 
   function draw() {
     applyLang();
-    document.body.className = 't-' + (D.mosque.theme || 'hijau') + ' l-' + (urlLayout || D.layout || 'klasik') + (LANG === 'ar' ? ' rtl' : '');
+    document.body.className = 't-' + (D.mosque.theme || 'hijau') + ' l-' + (urlLayout || D.layout || 'klasik') + (LANG === 'ar' ? ' rtl' : '') + (D.bg ? ' bg-' + D.bg.mode : '');
+    drawBg();
     document.title = T('Jadwal Sholat') + ' — ' + D.mosque.name;
     $('mName').textContent = D.mosque.name;
     $('mAddr').textContent = [D.mosque.address, D.city].filter(Boolean).join(' · ');
@@ -257,7 +258,21 @@
     }
     showSlide(cur);
   }
+  // Gambar latar pilihan pengurus: samar di atas latar tema, atau mengganti latar tema sepenuhnya.
+  var bgUrl = '';
+  function drawBg() {
+    var el = $('bgLayer');
+    if (!D.bg) { el.hidden = true; bgUrl = ''; return; }
+    if (D.bg.url !== bgUrl) { bgUrl = D.bg.url; el.style.backgroundImage = 'url("' + bgUrl + '")'; }
+    el.style.opacity = String(D.bg.opacity / 100);
+    el.hidden = false;
+  }
+  function posterMode(on) {
+    var h = document.documentElement;
+    h.className = h.className.replace(/ ?poster-(on|full)/g, '') + (on ? ' poster-on' : '') + (on && D.slides && D.slides.posterFull ? ' poster-full' : '');
+  }
   function showSlide(s) {
+    posterMode(s.t === 'poster');
     var key = s.t + (s.p ? s.p.id : '');
     if (key === slideKey) return;
     slideKey = key;
