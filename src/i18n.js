@@ -756,6 +756,16 @@
     "Hubungi penyedia Mihrab untuk memperpanjang, lalu tekan Cek sekarang di Pengaturan.": "Contact your Mihrab provider to renew, then press Check now in Settings.",
     "Lisensi aktif — layanan dinyalakan": "Licence active — services started",
     "Lisensi tidak aktif — adzan, jadwal & layar publik dihentikan": "Licence not active — adhan, schedules & public screen stopped",
+    "Alamat khusus": "Custom address",
+    "Diisi sendiri di Pengaturan → Alamat jaringan (mis. IP publik jaringan hotel).": "Entered by you in Settings → Network addresses (e.g. a hotel network's public IP).",
+    "Tidak dikenali, diabaikan:": "Not recognised, ignored:",
+    "Alamat jaringan (lanjutan)": "Network addresses (advanced)",
+    "Untuk jaringan besar seperti hotel, kantor, atau kampus yang memakai IP publik atau beberapa jaringan. Kosongkan bila tidak perlu.": "For large networks such as hotels, offices or campuses that use public IPs or several networks. Leave empty if not needed.",
+    "Alamat PC ini yang dipakai perangkat lain": "Address other devices use for this PC",
+    "mis.": "e.g.",
+    "Ditampilkan di daftar alamat layar publik dan dipakai untuk QR panel HP. Aplikasi tidak mengubah jaringan: alamat ini harus memang mengarah ke PC ini.": "Shown in the public screen address list and used for the phone panel QR code. The app does not change the network: the address must actually lead to this PC.",
+    "Panel HP juga boleh dibuka dari": "Phone panel may also be opened from",
+    "Panel HP selalu menerima jaringan lokal biasa (192.168.x.x, 10.x.x.x, 172.16–31.x.x) dan jaringan yang sama dengan PC ini. Tambahkan IP atau rentang (CIDR) lain di sini. PIN tetap wajib.": "The phone panel always accepts ordinary local networks (192.168.x.x, 10.x.x.x, 172.16–31.x.x) and the same network as this PC. Add other IPs or ranges (CIDR) here. The PIN is still required.",
   };
   I18N.dict.ar = {
     "Belum ada file.": "لا توجد ملفات بعد.",
@@ -1423,6 +1433,16 @@
     "Hubungi penyedia Mihrab untuk memperpanjang, lalu tekan Cek sekarang di Pengaturan.": "تواصل مع مزوّد Mihrab للتجديد، ثم اضغط «افحص الآن» في الإعدادات.",
     "Lisensi aktif — layanan dinyalakan": "الترخيص نشط — بدأت الخدمات",
     "Lisensi tidak aktif — adzan, jadwal & layar publik dihentikan": "الترخيص غير نشط — توقّف الأذان والجداول والشاشة العامة",
+    "Alamat khusus": "عنوان مخصّص",
+    "Diisi sendiri di Pengaturan → Alamat jaringan (mis. IP publik jaringan hotel).": "أدخلته بنفسك في الإعدادات ← عناوين الشبكة (مثل IP عام لشبكة فندق).",
+    "Tidak dikenali, diabaikan:": "غير معروف، تم تجاهله:",
+    "Alamat jaringan (lanjutan)": "عناوين الشبكة (متقدم)",
+    "Untuk jaringan besar seperti hotel, kantor, atau kampus yang memakai IP publik atau beberapa jaringan. Kosongkan bila tidak perlu.": "للشبكات الكبيرة مثل الفنادق والمكاتب والجامعات التي تستخدم عناوين IP عامة أو عدة شبكات. اتركه فارغاً إن لم تحتج إليه.",
+    "Alamat PC ini yang dipakai perangkat lain": "عنوان هذا الحاسوب الذي تستخدمه الأجهزة الأخرى",
+    "mis.": "مثلاً",
+    "Ditampilkan di daftar alamat layar publik dan dipakai untuk QR panel HP. Aplikasi tidak mengubah jaringan: alamat ini harus memang mengarah ke PC ini.": "يظهر في قائمة عناوين الشاشة العامة ويُستخدم لرمز QR للوحة الهاتف. لا يغيّر التطبيق الشبكة: يجب أن يشير العنوان فعلاً إلى هذا الحاسوب.",
+    "Panel HP juga boleh dibuka dari": "يُسمح بفتح لوحة الهاتف أيضاً من",
+    "Panel HP selalu menerima jaringan lokal biasa (192.168.x.x, 10.x.x.x, 172.16–31.x.x) dan jaringan yang sama dengan PC ini. Tambahkan IP atau rentang (CIDR) lain di sini. PIN tetap wajib.": "تقبل لوحة الهاتف دائماً الشبكات المحلية العادية (192.168.x.x و10.x.x.x و172.16–31.x.x) والشبكة نفسها التي يتصل بها هذا الحاسوب. أضف هنا عناوين IP أو نطاقات (CIDR) أخرى. يبقى رمز PIN مطلوباً.",
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = I18N;

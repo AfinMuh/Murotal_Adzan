@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { ymd, timesFor, NAMES } = require('./prayer');
 const { kasSummary } = require('./kas');
 const I18N = require('./i18n');
+const { parseNets, inNet, pcNets } = require('./netaddr');
 
 const ADMIN_DIR = path.join(__dirname, '..', 'admin');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -37,6 +38,16 @@ function isLocalAddress(addr) {
     return x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || (x === 169 && y === 254);
   }
   return /^(fe80|fc|fd)/i.test(a);
+}
+
+/**
+ * Boleh membuka panel HP? Jaringan lokal biasa, jaringan yang sama dengan PC ini
+ * (mis. hotel yang memakai IP publik di jaringan dalamnya), atau rentang yang diizinkan di Pengaturan.
+ */
+function isAllowedClient(addr, allowNets, ownNets = pcNets()) {
+  if (isLocalAddress(addr)) return true;
+  const a = String(addr || '').replace(/^::ffff:/, '');
+  return ownNets.some((c) => inNet(a, c)) || parseNets(allowNets).nets.some((c) => inNet(a, c));
 }
 
 class AdminServer {
@@ -115,7 +126,7 @@ class AdminServer {
   // ---------- routing ----------
   async handle(req, res) {
     const ip = req.socket.remoteAddress;
-    if (!isLocalAddress(ip)) { res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('Hanya dari jaringan masjid'); }
+    if (!isAllowedClient(ip, this.d.store.get().settings.adminAllowNets)) { res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('Hanya dari jaringan masjid'); }
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
 
@@ -323,4 +334,4 @@ class AdminServer {
   }
 }
 
-module.exports = { AdminServer, hashPin, checkPin, isLocalAddress };
+module.exports = { AdminServer, hashPin, checkPin, isLocalAddress, isAllowedClient };

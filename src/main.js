@@ -6,6 +6,7 @@ const os = require('os');
 const { Store } = require('./store');
 const { Scheduler } = require('./scheduler');
 const { createPublicServer, lanAddresses, lanInfo } = require('./server');
+const { parseHosts, parseNets } = require('./netaddr');
 const { Tunnel } = require('./tunnel');
 const { Updater } = require('./updater');
 const { AdminServer, hashPin } = require('./admin');
@@ -317,7 +318,11 @@ function registerIpc() {
   ipcMain.handle('geo:search', async (_e, q) => {
     try { return { results: await geo.searchCity(q, I18N.lang) }; } catch (e) { return { error: e.message || String(e) }; }
   });
-  ipcMain.handle('app:status', () => ({
+  ipcMain.handle('app:status', () => {
+    const st = store.get().settings;
+    const ch = parseHosts(st.customHosts);
+    return {
+    net: { hosts: ch.hosts, badHosts: ch.bad, badNets: parseNets(st.adminAllowNets).bad },
     version: app.getVersion(),
     port: serverState.port,
     serverError: serverState.error,
@@ -328,7 +333,8 @@ function registerIpc() {
     dataFile: store.file,
     today: ymd(new Date()),
     admin: { ...admin.info(), hasPin: !!(store.get().settings.adminPin || {}).hash, lan: admin.info().running ? lanAddresses(admin.port) : [] },
-  }));
+    };
+  });
   ipcMain.handle('admin:qr', (_e, url) => QRCode.toDataURL(String(url), { margin: 1, width: 220 }));
   ipcMain.handle('admin:setPin', (_e, pin) => {
     pin = String(pin || '');

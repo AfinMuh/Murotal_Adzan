@@ -28,7 +28,7 @@ A desktop app (Windows & Linux) that plays mosque audio automatically, with 3 pr
 - An event *history* is saved to disk (`riwayat.log` in the data folder): adhan/schedules played, failed files, sleep/wake, crashes.
 - If the app window crashes or freezes, the app reloads itself.
 
-**Phone admin panel**: Settings → Phone admin panel → create a PIN (6–12 digits), then scan the QR code with a phone on the mosque Wi-Fi. From the phone, caretakers can play/pause recitation, stop all sound, end the prayer pause, turn schedules on/off and play them, edit the scrolling text, fill in the Friday sermon roster, record cash entries, and upload posters from the gallery/camera. The panel runs on port 8788, only accepts the local network/Tailscale (never the public internet URL), and locks for 5 minutes after 5 wrong PINs.
+**Phone admin panel**: Settings → Phone admin panel → create a PIN (6–12 digits), then scan the QR code with a phone on the mosque Wi-Fi. From the phone, caretakers can play/pause recitation, stop all sound, end the prayer pause, turn schedules on/off and play them, edit the scrolling text, fill in the Friday sermon roster, record cash entries, and upload posters from the gallery/camera. The panel runs on port 8788, only accepts the local network/Tailscale and the PC's own network (never the public internet URL), and locks for 5 minutes after 5 wrong PINs.
 
 **Poster & mosque cash slides**: the public screen rotates between timetable → cash report (weekly Friday–Thursday or monthly) → posters (images with a display date range). Slides stop a few minutes before the adhan. Cash is recorded in the Mosque Cash menu and can be exported to CSV.
 
@@ -75,6 +75,10 @@ The sermon roster can be filled in for months ahead. An internet URL can be crea
 Each TV can use its own layout by adding `?layout=<value>` to the address, e.g. `http://192.168.1.7:8787/?layout=kisi`.
 
 **Which address to use**: the Public Screen menu labels each address — *Wi-Fi / wired LAN* (use this one on the mosque TVs & phones), *VPN* (e.g. Tailscale, for devices outside the mosque on the same VPN), *This computer only* (localhost), and *virtual adapter* (WSL/Hyper-V/Docker; hidden because other devices can't open it).
+
+**Large networks (hotels, offices, campuses)**: Settings → *Network addresses (advanced)*.
+- *Address other devices use for this PC*: one or more IPs or host names (comma-separated), e.g. the public IP a hotel network gives this PC. They are listed first among the public screen addresses and used for the phone panel QR code. The app does not change the network, so the address must really lead to this PC.
+- *Phone panel may also be opened from*: extra IPs or CIDR ranges (e.g. `203.0.113.0/24`) allowed to open the phone panel. Ordinary private networks and the PC's own network are always allowed; the PIN is still required.
 
 ## Licence
 Mihrab must be activated before use. On first start the app shows an **Activate Mihrab** screen; enter the licence code (`MHRB-XXXX-XXXX-XXXX`) issued by the provider. Until then no adhan, schedules, recitation, public screen or phone panel run.

@@ -391,6 +391,49 @@ module.exports = async function selftest(win, store, ctx = {}) {
   await sleep(900);
   fs.writeFileSync(path.join(out, 'publik-alamat.png'), (await win.webContents.capturePage()).toPNG());
 
+  // 11b. Alamat & jaringan khusus (hotel/kantor dengan IP publik atau banyak jaringan)
+  {
+    const { isAllowedClient } = require('../src/admin');
+    const { parseHosts, parseCidr } = require('../src/netaddr');
+    const rules = {
+      privat: isAllowedClient('192.168.5.9', '', []),
+      asingDitolak: !isAllowedClient('203.0.113.5', '', []),
+      rentangDiizinkan: isAllowedClient('::ffff:203.0.113.5', '203.0.113.0/24', []),
+      ipTunggal: isAllowedClient('198.51.100.7', '198.51.100.7', []) && !isAllowedClient('198.51.100.8', '198.51.100.7', []),
+      satuJaringanPC: isAllowedClient('198.51.100.20', '', [parseCidr('198.51.100.7/24')]),
+      isianSalah: parseHosts('http://203.0.113.10:8787/, mihrab.hotel.test, x_y, 999.1.1.1').bad.join(','),
+    };
+    check('Jaringan khusus: aturan akses panel HP', rules.privat && rules.asingDitolak && rules.rentangDiizinkan && rules.ipTunggal && rules.satuJaringanPC && rules.isianSalah === 'x_y,999.1.1.1', rules);
+
+    const setField = (k, v) => js(`(() => { const el = document.querySelector('[data-k="${k}"]'); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event('change')); })()`);
+    await js(`document.querySelector('[data-tab="setelan"]').click()`);
+    await sleep(900);
+    await setField('settings.customHosts', 'http://203.0.113.10:8787/, mihrab.hotel.test, x_y');
+    await sleep(1200);
+    await setField('settings.adminAllowNets', '203.0.113.0/24, 10.0.0.0/99');
+    await sleep(1200);
+    const saved = store.get().settings;
+    const ui = await js(`[document.getElementById('netCard').innerText, document.getElementById('adminCard').innerText].join('§')`);
+    await js(`document.getElementById('netCard').scrollIntoView()`);
+    await sleep(300);
+    fs.writeFileSync(path.join(out, 'setelan-jaringan.png'), (await win.webContents.capturePage()).toPNG());
+    const adminOn = (await js('api.status()')).admin.running;
+    check('Jaringan khusus: tersimpan & isian salah ditandai',
+      saved.customHosts.includes('mihrab.hotel.test') && saved.adminAllowNets.includes('203.0.113.0/24') && /x_y/.test(ui) && /10\.0\.0\.0\/99/.test(ui)
+      && (!adminOn || /http:\/\/203\.0\.113\.10:\d+/.test(ui.split('§')[1])), { adminOn, ui: ui.slice(-400) });
+    await js(`document.querySelector('[data-tab="publik"]').click()`);
+    await sleep(900);
+    const pubTxt = await js(`document.getElementById('tab-publik').innerText`);
+    check('Jaringan khusus: tampil di alamat layar publik', pubTxt.includes(`http://203.0.113.10:${port}`) && pubTxt.includes(`http://mihrab.hotel.test:${port}`) && !pubTxt.includes('x_y'), pubTxt.match(/http:\/\/[^\s]+/g));
+    fs.writeFileSync(path.join(out, 'publik-alamat-khusus.png'), (await win.webContents.capturePage()).toPNG());
+    await js(`document.querySelector('[data-tab="setelan"]').click()`);
+    await sleep(900);
+    await setField('settings.customHosts', '');
+    await sleep(800);
+    await setField('settings.adminAllowNets', '');
+    await sleep(800);
+  }
+
   // 12. Tema Kaca (aplikasi & layar publik) + tampilan layar penuh 1920x1080
   const oldBounds = win.getBounds();
   win.setContentSize(1920, 1080);

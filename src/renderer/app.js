@@ -286,11 +286,13 @@ const URL_KIND = {
   vpn: ['VPN (Tailscale dll.)', 'Untuk perangkat yang memasang VPN yang sama — bisa dari luar masjid.'],
   virtual: ['Adaptor virtual', 'Dibuat oleh WSL/Hyper-V/Docker/VirtualBox. Tidak bisa dibuka TV/HP — abaikan.'],
   internet: ['Internet (tunnel)', 'Bisa dibuka dari mana saja lewat internet.'],
+  custom: ['Alamat khusus', 'Diisi sendiri di Pengaturan → Alamat jaringan (mis. IP publik jaringan hotel).'],
 };
+const customUrls = (port) => ((STATUS && STATUS.net && STATUS.net.hosts) || []).map((h) => `http://${h}:${port}`);
 function publicUrls(full) {
   if (!STATUS) return '';
   const info = STATUS.lanInfo || STATUS.lan.map((url) => ({ url, kind: 'lan' }));
-  const urls = [{ url: `http://localhost:${STATUS.port}`, kind: 'local' }, ...info];
+  const urls = [{ url: `http://localhost:${STATUS.port}`, kind: 'local' }, ...customUrls(STATUS.port).map((url) => ({ url, kind: 'custom' })), ...info];
   if (STATUS.tunnel && STATUS.tunnel.url) urls.push({ url: STATUS.tunnel.url, kind: 'internet' });
   const row = (x) => `<div class="url-row ${x.kind}"><div class="row" style="margin:0"><span class="url" dir="ltr">${esc(x.url)}</span><button class="btn small" data-open="${esc(x.url)}">${t('Buka')}</button>
       <span class="badge kind-${x.kind}">${t(URL_KIND[x.kind][0])}</span></div>${full ? `<div class="hint">${t(URL_KIND[x.kind][1])}${x.iface ? ` <span dir="ltr">(${esc(x.iface)})</span>` : ''}</div>` : ''}</div>`;
@@ -1108,8 +1110,13 @@ function kasLabel(sum) {
 }
 
 // ---------------- PANEL ADMIN HP ----------------
+function adminUrls(a) {
+  return [...customUrls(a.port), ...(a.lan || []).filter((u) => !/localhost|127\.0\.0\.1/.test(u))];
+}
 function adminUrl(a) {
-  const urls = (a.lan || []).filter((u) => !/localhost|127\.0\.0\.1/.test(u));
+  const custom = customUrls(a.port);
+  if (custom.length) return custom[0];
+  const urls = adminUrls(a);
   return urls.find((u) => /\/\/192\.168\./.test(u)) || urls.find((u) => /\/\/(10|172)\./.test(u)) || urls[0] || '';
 }
 function adminCard(a) {
@@ -1127,11 +1134,26 @@ function adminCard(a) {
         <img id="adminQr" alt="QR" style="width:150px;height:150px;border-radius:8px;background:#fff" />
         <div><p class="hint" style="margin-top:0">${t('Pindai dengan kamera HP (HP harus tersambung ke Wi-Fi yang sama):')}</p>
           <div class="url" dir="ltr">${esc(main)}</div>
-          ${(a.lan || []).filter((u) => u !== main && !/localhost/.test(u)).map((u) => `<div class="hint" dir="ltr" style="margin:4px 0 0">${esc(u)}</div>`).join('')}
+          ${adminUrls(a).filter((u) => u !== main).map((u) => `<div class="hint" dir="ltr" style="margin:4px 0 0">${esc(u)}</div>`).join('')}
           <p class="hint">${t('Tips: di HP pilih menu browser → "Tambahkan ke layar utama" agar panel terbuka seperti aplikasi.')}</p>
           <p class="hint">${t('{n} HP sedang masuk.', { n: a.sessions })} <button class="btn small" id="adminLogoutAll">${t('Keluarkan semua HP')}</button></p>
         </div>
       </div>` : a.hasPin && !a.running && !a.error ? `<p class="hint">${t('Panel belum aktif.')}</p>` : ''}`;
+}
+function netCard() {
+  const n = STATUS.net || { badHosts: [], badNets: [] };
+  const bad = (list) => list.length ? `<p class="err">${t('Tidak dikenali, diabaikan:')} <span dir="ltr">${esc(list.join(', '))}</span></p>` : '';
+  return `
+    <h3>${t('Alamat jaringan (lanjutan)')}</h3>
+    <p class="hint">${t('Untuk jaringan besar seperti hotel, kantor, atau kampus yang memakai IP publik atau beberapa jaringan. Kosongkan bila tidak perlu.')}</p>
+    <div class="field"><span>${t('Alamat PC ini yang dipakai perangkat lain')}</span>
+      <input type="text" data-k="settings.customHosts" dir="ltr" placeholder="${t('mis.')} 203.0.113.10, mihrab.hotel.co.id" /></div>
+    <p class="hint">${t('Ditampilkan di daftar alamat layar publik dan dipakai untuk QR panel HP. Aplikasi tidak mengubah jaringan: alamat ini harus memang mengarah ke PC ini.')}</p>
+    ${bad(n.badHosts)}
+    <div class="field"><span>${t('Panel HP juga boleh dibuka dari')}</span>
+      <input type="text" data-k="settings.adminAllowNets" dir="ltr" placeholder="${t('mis.')} 203.0.113.0/24, 198.51.100.7" /></div>
+    <p class="hint">${t('Panel HP selalu menerima jaringan lokal biasa (192.168.x.x, 10.x.x.x, 172.16–31.x.x) dan jaringan yang sama dengan PC ini. Tambahkan IP atau rentang (CIDR) lain di sini. PIN tetap wajib.')}</p>
+    ${bad(n.badNets)}`;
 }
 function bindAdminCard() {
   const a = STATUS.admin;
@@ -1205,6 +1227,7 @@ async function renderSetelan() {
         <p class="hint">${t('Agar perangkat lain bisa membuka layar publik, izinkan aplikasi di firewall saat Windows menanyakannya.')}</p>
       </div>
       <div class="card" id="speakerCard">${speakerCard()}</div>
+      <div class="card" id="netCard">${netCard()}</div>
       <div class="card" id="adminCard">${adminCard(STATUS.admin)}</div>
       <div class="card" id="licCard">${licenseCard()}</div>
       <div class="card" id="updCard">${updateCard(U)}</div>
@@ -1224,7 +1247,7 @@ async function renderSetelan() {
   bindInputs(el, (k, v) => {
     if (k === 'settings.language') { applyLanguage(v); renderNowbar(player.state()); setPhase(PHASE); }
     if (k === 'settings.appTheme') applyTheme(v);
-    if (['settings.publicPort', 'settings.adminEnabled', 'settings.adminPort', 'settings.language'].includes(k)) setTimeout(renderSetelan, k === 'settings.language' ? 300 : 500);
+    if (['settings.publicPort', 'settings.adminEnabled', 'settings.adminPort', 'settings.language', 'settings.customHosts', 'settings.adminAllowNets'].includes(k)) setTimeout(renderSetelan, k === 'settings.language' ? 300 : 500);
     if (k === 'settings.timeFormat') toast(t('Format jam diubah. Kolom isian jam ikut berubah setelah aplikasi dibuka ulang.'));
   });
   bindAdminCard();

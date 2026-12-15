@@ -82,6 +82,8 @@ function defaults() {
       audioDeviceLabel: '',
       adminEnabled: false, // panel admin lewat HP (jaringan lokal saja)
       adminPort: 8788,
+      customHosts: '', // alamat PC tambahan yang ditampilkan (mis. IP publik jaringan hotel), dipisah koma
+      adminAllowNets: '', // IP/rentang (CIDR) lain yang boleh membuka panel HP, dipisah koma
       adminPin: null, // {salt, hash} — tidak pernah disimpan dalam bentuk asli
       closeToTray: true,
       autoLaunch: false,
